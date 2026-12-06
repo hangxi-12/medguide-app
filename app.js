@@ -21,11 +21,12 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.6";
+  var VERSION = "v1.16.7";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
   var STORAGE_RECENT_SYMPTOM = "medguide_recent_symptom_v1";
+  var STORAGE_BOX_PHOTOS = "medguide_box_photos_v1";
 
   var state = {
     data: null,
@@ -57,13 +58,17 @@
     cabinet: readJsonStore(STORAGE_CABINET, []),
     plans: readJsonStore(STORAGE_PLANS, {}),
     recent: readJsonStore(STORAGE_RECENT, []),
-    recentSymptom: readJsonStore(STORAGE_RECENT_SYMPTOM, null)
+    recentSymptom: readJsonStore(STORAGE_RECENT_SYMPTOM, null),
+    boxPhotos: readJsonStore(STORAGE_BOX_PHOTOS, {})
   };
 
   if (!Array.isArray(state.cabinet)) state.cabinet = [];
   state.cabinet = state.cabinet.filter(function (item) {
     return item && item.record && recordId(item.record);
   });
+  if (!state.boxPhotos || typeof state.boxPhotos !== "object" || Array.isArray(state.boxPhotos)) {
+    state.boxPhotos = {};
+  }
   if (!state.plans || typeof state.plans !== "object") state.plans = {};
   if (!Array.isArray(state.recent)) state.recent = [];
   state.recent = state.recent
@@ -957,7 +962,17 @@
     return text || "说明书没写，请咨询药师";
   }
 
+  function savedBoxPhoto(record) {
+    var id = recordId(record);
+    var value = id && state.boxPhotos ? state.boxPhotos[id] : "";
+    return /^data:image\//i.test(String(value || "")) ? String(value) : "";
+  }
+
   function imageValue(record, key) {
+    if (key === "front") {
+      var localPhoto = savedBoxPhoto(record);
+      if (localPhoto) return localPhoto;
+    }
     var value =
       record["image_" + key] ||
       (record.images && record.images[key]) ||
@@ -1013,8 +1028,120 @@
     );
   }
 
+  function dosageKind(record) {
+    var text = normalize(
+      [
+        record && record.dosage_form,
+        recordName(record || {}),
+        record && record.strength
+      ].join(" ")
+    );
+    if (/注射|针剂|输液|安瓿|西林瓶/.test(text)) return "injection";
+    if (/喷雾|喷鼻|喷剂|气雾|吸入/.test(text)) return "spray";
+    if (/滴眼|滴耳|滴鼻|滴剂|滴丸/.test(text)) return "drops";
+    if (/软膏|乳膏|凝胶|霜剂|搽剂|外用/.test(text)) return "ointment";
+    if (/贴剂|贴膏|膏药|贴片/.test(text)) return "patch";
+    if (/干混悬|颗粒|散剂|冲剂|粉剂/.test(text)) return "sachet";
+    if (/口服液|糖浆|混悬|溶液|合剂|酊剂|洗剂/.test(text)) return "liquid";
+    if (/胶囊/.test(text)) return "capsule";
+    if (/片|丸/.test(text)) return "tablet";
+    return "box";
+  }
+
+  function dosageKindLabel(kind) {
+    var labels = {
+      tablet: "片剂",
+      capsule: "胶囊",
+      liquid: "口服液体",
+      sachet: "颗粒/散剂",
+      spray: "喷雾",
+      ointment: "软膏/外用",
+      drops: "滴剂",
+      injection: "注射剂",
+      patch: "贴剂",
+      box: "药品包装"
+    };
+    return labels[kind] || labels.box;
+  }
+
+  function dosageArtHtml(record) {
+    var kind = dosageKind(record || {});
+    var art = "";
+    if (kind === "tablet") {
+      art =
+        '<g transform="rotate(-7 80 62)"><rect x="31" y="34" width="98" height="56" rx="13" fill="#fff" stroke="#9bd7ed" stroke-width="2"/><path d="M80 34v56" stroke="#d3eef8" stroke-width="2"/><circle cx="52" cy="51" r="9" fill="#dff5fc" stroke="#65b8d8" stroke-width="2"/><circle cx="52" cy="73" r="9" fill="#dff5fc" stroke="#65b8d8" stroke-width="2"/><circle cx="104" cy="51" r="9" fill="#dff5fc" stroke="#65b8d8" stroke-width="2"/><circle cx="104" cy="73" r="9" fill="#dff5fc" stroke="#65b8d8" stroke-width="2"/></g>' +
+        '<g transform="rotate(24 126 94)"><rect x="111" y="84" width="30" height="17" rx="8" fill="#fff" stroke="#65b8d8" stroke-width="2"/><path d="M126 84v17" stroke="#bfe8f7" stroke-width="2"/></g>';
+    } else if (kind === "capsule") {
+      art =
+        '<g transform="rotate(-22 76 58)"><rect x="42" y="44" width="66" height="26" rx="13" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M75 44v26" stroke="#bfe8f7" stroke-width="2"/><path d="M42 57a13 13 0 0 1 13-13h20v26H55a13 13 0 0 1-13-13Z" fill="#bfe8f7"/></g>' +
+        '<g transform="rotate(20 111 77)"><rect x="85" y="66" width="54" height="22" rx="11" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M112 66v22" stroke="#bfe8f7" stroke-width="2"/><path d="M85 77a11 11 0 0 1 11-11h16v22H96a11 11 0 0 1-11-11Z" fill="#ffe1ce"/></g>' +
+        '<circle cx="49" cy="92" r="5" fill="#f5c445"/>';
+    } else if (kind === "liquid") {
+      art =
+        '<rect x="57" y="34" width="48" height="64" rx="13" fill="#fff" stroke="#68b9d8" stroke-width="2"/><rect x="68" y="21" width="26" height="15" rx="4" fill="#bfe8f7" stroke="#68b9d8" stroke-width="2"/><rect x="63" y="53" width="36" height="27" rx="5" fill="#eaf7fd"/><path d="M70 59h22M70 66h22M70 73h14" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/><path d="M119 67h18l-4 25h-10l-4-25Z" fill="#fff" stroke="#9bd7ed" stroke-width="2"/><path d="M123 67c0-7 10-7 10 0" fill="none" stroke="#9bd7ed" stroke-width="2"/>';
+    } else if (kind === "sachet") {
+      art =
+        '<path d="M34 39h43v53a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6V39Z" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M34 39h43l-5 8H34z" fill="#dff5fc"/><path d="M43 59h25M43 68h25M43 77h17" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/><path d="M85 29h43v53a6 6 0 0 1-6 6H91a6 6 0 0 1-6-6V29Z" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M85 29h43l-5 8H85z" fill="#ffe1ce"/><path d="M94 49h25M94 58h25M94 67h17" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/>';
+    } else if (kind === "spray") {
+      art =
+        '<rect x="58" y="39" width="44" height="57" rx="12" fill="#fff" stroke="#68b9d8" stroke-width="2"/><rect x="67" y="26" width="26" height="13" rx="3" fill="#bfe8f7" stroke="#68b9d8" stroke-width="2"/><path d="M93 32h13v8H93" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M106 36h14M106 41h11M106 46h15" stroke="#9bd7ed" stroke-width="2" stroke-linecap="round"/><rect x="65" y="59" width="30" height="24" rx="5" fill="#eaf7fd"/><path d="M72 66h16M72 73h12" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/>';
+    } else if (kind === "ointment") {
+      art =
+        '<path d="M48 30h64l-8 20v48a7 7 0 0 1-7 7H63a7 7 0 0 1-7-7V50l-8-20Z" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M48 30h64l-4 10H52z" fill="#bfe8f7"/><rect x="66" y="58" width="34" height="26" rx="5" fill="#eaf7fd"/><path d="M73 65h20M73 72h14" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/><path d="M111 43c10 2 14 12 8 19-4 5-11 3-12-3-1-5 3-8 7-5" fill="none" stroke="#f5c445" stroke-width="3" stroke-linecap="round"/>';
+    } else if (kind === "drops") {
+      art =
+        '<rect x="58" y="40" width="46" height="54" rx="12" fill="#fff" stroke="#68b9d8" stroke-width="2"/><rect x="67" y="25" width="28" height="17" rx="4" fill="#bfe8f7" stroke="#68b9d8" stroke-width="2"/><path d="M80 25V14" stroke="#68b9d8" stroke-width="3" stroke-linecap="round"/><rect x="64" y="58" width="34" height="23" rx="4" fill="#eaf7fd"/><path d="M72 66h18" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/><path d="M115 44c0 7-7 12-7 12s-7-5-7-12a7 7 0 0 1 14 0Z" fill="#bfe8f7" stroke="#68b9d8" stroke-width="2"/>';
+    } else if (kind === "injection") {
+      art =
+        '<rect x="67" y="31" width="32" height="57" rx="7" fill="#fff" stroke="#68b9d8" stroke-width="2"/><rect x="71" y="23" width="24" height="10" rx="3" fill="#bfe8f7" stroke="#68b9d8" stroke-width="2"/><rect x="72" y="49" width="22" height="21" rx="3" fill="#eaf7fd"/><path d="M77 56h12M77 62h9" stroke="#68b9d8" stroke-width="2" stroke-linecap="round"/><path d="M113 42h12v35h-12z" fill="#fff" stroke="#9bd7ed" stroke-width="2"/><path d="M116 42v-8h6v8" fill="#dff5fc" stroke="#9bd7ed" stroke-width="2"/>';
+    } else if (kind === "patch") {
+      art =
+        '<g transform="rotate(-8 80 62)"><rect x="39" y="34" width="82" height="58" rx="16" fill="#fff" stroke="#68b9d8" stroke-width="2"/><rect x="51" y="46" width="58" height="34" rx="10" fill="#eaf7fd"/><circle cx="62" cy="57" r="3" fill="#68b9d8"/><circle cx="74" cy="57" r="3" fill="#68b9d8"/><circle cx="86" cy="57" r="3" fill="#68b9d8"/><circle cx="98" cy="57" r="3" fill="#68b9d8"/><circle cx="62" cy="69" r="3" fill="#68b9d8"/><circle cx="74" cy="69" r="3" fill="#68b9d8"/><circle cx="86" cy="69" r="3" fill="#68b9d8"/><circle cx="98" cy="69" r="3" fill="#68b9d8"/></g>';
+    } else {
+      art =
+        '<rect x="42" y="29" width="78" height="65" rx="8" fill="#fff" stroke="#68b9d8" stroke-width="2"/><path d="M42 44h78" stroke="#9bd7ed" stroke-width="2"/><rect x="51" y="54" width="30" height="27" rx="4" fill="#eaf7fd"/><path d="M59 67h14M66 60v14" stroke="#68b9d8" stroke-width="3" stroke-linecap="round"/><path d="M92 58h17M92 67h14M92 76h10" stroke="#9bd7ed" stroke-width="2" stroke-linecap="round"/>';
+    }
+    return (
+      '<svg class="dosage-art" data-kind="' +
+      kind +
+      '" viewBox="0 0 160 120" role="img" aria-label="' +
+      escapeHtml(dosageKindLabel(kind) + "示意图，不是药盒实拍") +
+      '" focusable="false">' +
+      '<rect x="1" y="1" width="158" height="118" rx="22" fill="#f2fbff"/>' +
+      '<circle cx="132" cy="24" r="18" fill="#e1f4fd"/>' +
+      '<circle cx="28" cy="98" r="22" fill="#fff3e8"/>' +
+      art +
+      "</svg>"
+    );
+  }
+
+  function boxPhotoToolsHtml(record) {
+    var local = savedBoxPhoto(record);
+    var isSupplement = recordType(record) === "supplement";
+    return (
+      '<div class="box-photo-tools">' +
+      '<label class="box-photo-upload">' +
+      icon("camera") +
+      "<span>" +
+      (local ? "换一张" : isSupplement ? "拍/传包装" : "拍/传药盒") +
+      "</span>" +
+      '<input type="file" accept="image/*" capture="environment" data-box-photo-id="' +
+      escapeHtml(recordId(record)) +
+      '" />' +
+      "</label>" +
+      (local
+        ? '<button class="box-photo-remove" type="button" data-action="remove-box-photo" data-id="' +
+          escapeHtml(recordId(record)) +
+          '">移除</button>'
+        : "") +
+      '<span class="box-photo-note">只在本机，不上传</span>' +
+      "</div>"
+    );
+  }
+
   function packagePhotoHtml(record) {
     var src = imageValue(record, "front");
+    var local = savedBoxPhoto(record);
     var isSupplement = recordType(record) === "supplement";
     if (src) {
       return (
@@ -1023,33 +1150,28 @@
         escapeHtml(src) +
         '" alt="' +
         escapeHtml(recordName(record)) +
-        '包装正面实拍图" loading="lazy" />' +
+        (local ? "我拍的包装照片" : "包装正面图") +
+        '" loading="lazy" />' +
         "<figcaption>" +
         escapeHtml(
-          String(record.image_source || "").trim() ||
-            (recordType(record) === "supplement"
-              ? "包装正面 · 公开标签"
-              : "药盒正面 · 实拍")
+          local
+            ? "我拍的照片 · 只在本机"
+            : String(record.image_source || "").trim() ||
+              (isSupplement ? "包装正面 · 公开标签" : "药盒正面 · 实拍")
         ) +
-        "</figcaption></figure>"
+        "</figcaption></figure>" +
+        boxPhotoToolsHtml(record)
       );
     }
     return (
-      '<div class="package-photo placeholder" role="img" aria-label="' +
-      (isSupplement ? "暂无包装正面图" : "暂无药盒实拍图") +
-      '">' +
-      '<div class="package-placeholder-icon">' +
-      icon("pill") +
+      '<figure class="package-photo illustration">' +
+      '<div class="dosage-art-wrap">' +
+      dosageArtHtml(record) +
       "</div>" +
-      "<strong>" +
-      (isSupplement ? "暂无包装正面图" : "暂无药盒实拍图") +
-      "</strong>" +
-      "<span>" +
-      (isSupplement
-        ? "保健食品不做药盒冒充，先看包装和蓝帽子标志"
-        : "有药盒实拍图时显示，避免拿错品牌") +
-      "</span>" +
-      "</div>"
+      "<figcaption>" +
+      (isSupplement ? "包装示意图 · 不是实物标签" : "剂型示意图 · 不是药盒实拍") +
+      "</figcaption></figure>" +
+      boxPhotoToolsHtml(record)
     );
   }
 
@@ -1066,7 +1188,13 @@
         "</span>"
       );
     }
-    return '<span class="choice-photo placeholder">' + icon("pill") + "</span>";
+    return (
+      '<span class="choice-photo illustration" title="剂型示意图，不是药盒实拍" aria-label="' +
+      escapeHtml(recordName(record) + "剂型示意图，不是药盒实拍") +
+      '"><span class="thumb-ill-tag">示意</span>' +
+      dosageArtHtml(record) +
+      "</span>"
+    );
   }
 
   function readCache() {
@@ -2325,7 +2453,7 @@
       " 个结果" +
       (total > matches.length ? "（显示前 " + matches.length + " 个）" : "") +
       "</h2>" +
-      '<p class="lead">请看包装、厂家、规格和批准文号，选和手里最像的一个。药品和保健食品会分别标注。</p>' +
+      '<p class="lead">有实拍图时看包装；没有实拍图时显示剂型示意图。请以厂家、规格和批准文号为准，选和手里最像的一个。药品和保健食品会分别标注。</p>' +
       '<ul class="choice-list">' +
       items +
       "</ul>" +
@@ -3770,6 +3898,57 @@
     speakWithBrowser(view.speechText, token);
   }
 
+  function saveBoxPhoto(file, id) {
+    if (!file || !id) return;
+    if (!/^image\//i.test(String(file.type || ""))) {
+      window.alert("请选择图片文件。");
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      window.alert("照片不能超过 12MB，请重新拍一张。");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var image = new Image();
+      image.onload = function () {
+        var max = 900;
+        var scale = Math.min(1, max / Math.max(image.width, image.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        var context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        var dataUrl = "";
+        try {
+          dataUrl = canvas.toDataURL("image/jpeg", 0.76);
+        } catch (error) {
+          window.alert("照片处理失败，请换一张试试。");
+          return;
+        }
+        var previous = state.boxPhotos[id];
+        state.boxPhotos[id] = dataUrl;
+        if (!writeJsonStore(STORAGE_BOX_PHOTOS, state.boxPhotos)) {
+          if (previous) state.boxPhotos[id] = previous;
+          else delete state.boxPhotos[id];
+          window.alert("本机存储空间不足，照片没有保存。可以先删掉其他药品照片再试。");
+          return;
+        }
+        render();
+      };
+      image.onerror = function () {
+        window.alert("照片读取失败，请换一张试试。");
+      };
+      image.src = String(reader.result || "");
+    };
+    reader.onerror = function () {
+      window.alert("照片读取失败，请换一张试试。");
+    };
+    reader.readAsDataURL(file);
+  }
+
   function handleAppInput(event) {
     var target = event.target;
     if (!target) return;
@@ -3785,6 +3964,12 @@
   function handleAppChange(event) {
     var target = event.target;
     if (!target) return;
+    if (target.hasAttribute("data-box-photo-id")) {
+      var photoId = target.getAttribute("data-box-photo-id");
+      var photoFile = target.files && target.files[0];
+      if (photoFile) saveBoxPhoto(photoFile, photoId);
+      return;
+    }
     if (target.hasAttribute("data-expiry-id")) {
       var expiryId = target.getAttribute("data-expiry-id");
       var expiryValue = String(target.value || "").trim();
@@ -4086,6 +4271,13 @@
       window.setTimeout(focusSearch, 80);
     } else if (action === "symptom-handoff") {
       setView("handoff", { symptom: true });
+    } else if (action === "remove-box-photo") {
+      var boxPhotoId = target.getAttribute("data-id");
+      if (boxPhotoId && state.boxPhotos[boxPhotoId]) {
+        delete state.boxPhotos[boxPhotoId];
+        writeJsonStore(STORAGE_BOX_PHOTOS, state.boxPhotos);
+        render();
+      }
     } else if (action === "multi-select") {
       var multiIndex = Number(target.getAttribute("data-index"));
       var multiGroup =
