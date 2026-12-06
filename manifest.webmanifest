@@ -1,7 +1,7 @@
 {
   "name": "用药说明",
   "short_name": "用药说明",
-  "description": "只查已审核说明书，先判断风险，再讲清楚怎么吃。",
+  "description": "查已审核说明书，或按症状先分轻重；查不到不猜，高风险先转人工。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

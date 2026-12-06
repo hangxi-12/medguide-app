@@ -3,18 +3,69 @@
 
   var DATA_URL = "./data/drugs.json";
   var CACHE_KEY = "medguide_public_data_v1";
-  var VERSION = "v1.3";
+  var VERSION = "v1.4";
 
   var state = {
     data: null,
     loading: true,
     error: "",
     view: "home",
+    mode: "drug",
+    person: "成人",
+    duration: "今天",
     payload: null,
     large: false,
     photo: "",
     query: "",
-    question: ""
+    question: "",
+    symptom: ""
+  };
+
+  var ICONS = {
+    search:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>',
+    camera:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h3l1.5-2h7L17 7.5h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>',
+    shield:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 2.9 8.2 7 10 4.1-1.8 7-5.5 7-10V6l-7-3Z"></path><path d="m9.2 12 1.9 1.9 3.8-3.8"></path></svg>',
+    pill:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7l-6 6Z"></path><path d="m7.5 9.5 7 7"></path></svg>',
+    speaker:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v4h3l4 3V7l-4 3H5Z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path><path d="M18.5 7a7.5 7.5 0 0 1 0 10"></path></svg>',
+    type:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"></path><path d="M12 6v13"></path><path d="M8 19h8"></path></svg>',
+    pharmacist:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"></path><path d="M4 12h16"></path><circle cx="12" cy="12" r="8.5"></circle></svg>',
+    arrowLeft:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>',
+    alert:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3.5 19h17L12 4Z"></path><path d="M12 9v4"></path><path d="M12 16.5h.01"></path></svg>',
+    check:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"></path></svg>',
+    info:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
+    book:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"></path><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"></path></svg>',
+    lock:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>',
+    thermometer:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z"></path><path d="M12 9v7"></path></svg>',
+    wind:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5"></path><path d="M3 12h16a2.5 2.5 0 1 1-2.5 2.5"></path><path d="M3 16h8"></path></svg>',
+    throat:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v4a4 4 0 0 1-1.2 2.8L13 13v3a4 4 0 0 0 4 4"></path><path d="M8 4v5a4 4 0 0 0 1.2 2.8L11 13"></path></svg>',
+    stomach:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v3a4 4 0 0 0 4 4h2a5 5 0 0 1 0 10H9a5 5 0 0 1-5-5v-2"></path><path d="M9 4h3"></path></svg>',
+    head:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-2a3 3 0 0 1 3-3h1v-3a7 7 0 1 0-14 0v3a4 4 0 0 0 4 4h2"></path><path d="M9 9h.01"></path><path d="M15 9h.01"></path><path d="M10 13h4"></path></svg>',
+    flower:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"></circle><path d="M12 9.5c-1.8-1.2-2.7-4.4 0-5.5 2.7 1.1 1.8 4.3 0 5.5Z"></path><path d="M14.5 12c1.2-1.8 4.4-2.7 5.5 0-1.1 2.7-4.3 1.8-5.5 0Z"></path><path d="M12 14.5c1.8 1.2 2.7 4.4 0 5.5-2.7-1.1-1.8-4.3 0-5.5Z"></path><path d="M9.5 12c-1.2 1.8-4.4 2.7-5.5 0 1.1-2.7 4.3-1.8 5.5 0Z"></path></svg>',
+    clock:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg>',
+    user:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>',
+    chevronRight:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>'
   };
 
   var SAFETY_COPY = {
@@ -78,6 +129,490 @@
   var LABEL_QUESTION_PATTERN =
     /喝酒|饮酒|饭前|饭后|空腹|睡前|掰开|掰成|碾碎|漏吃|漏服|怎么吃|什么时候吃/;
   var UNCLEAR_DRUG_PATTERN = /不确定|好像是|不知道/;
+
+  var SYMPTOM_EMERGENCY_RULES = [    { label: "胸痛或胸闷压榨感", pattern: /胸痛|胸口疼|心口痛|胸闷|压榨感/ },
+    {
+      label: "呼吸困难或窒息",
+      pattern: /呼吸困难|喘不上气|喘不过气|窒息|嘴唇发紫/
+    },
+    {
+      label: "意识不清或抽搐",
+      pattern: /意识不清|昏迷|晕倒|叫不醒|抽搐|说胡话/
+    },
+    {
+      label: "中风样表现",
+      pattern: /口角歪斜|半边无力|一侧无力|说话不清|看不懂|突然看不清/
+    },
+    {
+      label: "严重出血或剧痛",
+      pattern: /呕血|吐血|黑便|大便发黑|剧烈腹痛|肚子剧痛/
+    },
+    {
+      label: "严重过敏",
+      pattern: /喉咙紧|喉咙肿|舌头肿|嘴唇肿|脸肿|严重过敏/
+    },
+    { label: "药物过量或误服", pattern: /过量|误服|误食|吃多了药/ },
+    {
+      label: "孕期出血或腹痛",
+      pattern: /怀孕.{0,8}(出血|腹痛)|阴道出血/
+    }
+  ];
+
+  var SYMPTOM_SEVERITY_RULES = [
+    {
+      pattern: /脱水|口干|尿少|尿很少|眼窝凹陷|哭时没眼泪/,
+      level: "high",
+      flag: "有脱水表现，尽快就医；不要只喝白水，能喝的话少量多次补口服补液盐。"
+    },
+    {
+      pattern: /持续呕吐|吐个不停|喝水都吐|反复呕吐/,
+      level: "high",
+      flag: "持续呕吐容易脱水，建议尽快就医。"
+    },
+    {
+      pattern: /血便|便血|大便带血|大便有血/,
+      level: "high",
+      flag: "大便带血需要尽快让医生判断，不要自行用止泻药或抗生素。"
+    }
+  ];
+
+  var SYMPTOM_GUIDES = [
+    {
+      id: "diarrhea",
+      title: "腹泻",
+      pattern: /拉肚子|腹泻|稀便|水样便|大便稀/,
+      level: "low",
+      summary: "先补液、防脱水，观察有没有血便、高热或剧烈腹痛。",
+      possible: ["吃坏东西或病毒性肠炎", "受凉或饮食改变", "药物相关腹泻"],
+      care: [
+        "少量多次喝口服补液盐或温水",
+        "吃清淡、易消化的食物，暂时少油少奶",
+        "注意手卫生，避免和家人共用餐具"
+      ],
+      meds: [
+        "口服补液盐是优先选择",
+        "可咨询药师后用蒙脱石散或益生菌，按说明书使用"
+      ],
+      avoid: [
+        "不要自行用抗生素",
+        "发烧、血便或剧烈腹痛时，不要自行用强效止泻药",
+        "不要只喝白水，不补盐"
+      ],
+      urgent: [
+        "大便带血或发黑",
+        "持续呕吐、明显口干尿少",
+        "高热不退或剧烈腹痛",
+        "6个月以下婴儿腹泻"
+      ]
+    },
+    {
+      id: "stomach",
+      title: "胃痛或胃胀",
+      pattern: /胃痛|胃疼|胃胀|反酸|烧心|肚子痛|腹痛/,
+      level: "low",
+      summary: "先清淡饮食、少食多餐，观察疼痛位置和有没有黑便。",
+      possible: ["胃炎或胃酸相关不适", "消化不良", "饮食刺激或紧张"],
+      care: [
+        "暂时少吃辛辣、油腻和过甜食物",
+        "少食多餐，饭后不要马上躺下",
+        "记录疼痛位置、时间和诱因"
+      ],
+      meds: [
+        "可咨询药师后用抗酸药或胃黏膜保护剂",
+        "不要长期自行吃抑酸药"
+      ],
+      avoid: [
+        "不要空腹喝酒、浓咖啡",
+        "不要自行用止痛药掩盖持续腹痛",
+        "不要自行用抗生素"
+      ],
+      urgent: [
+        "呕血或黑便",
+        "剧烈腹痛、腹部发硬",
+        "胸痛放射到肩背或出冷汗",
+        "疼痛持续加重"
+      ]
+    },
+    {
+      id: "fever",
+      title: "发热",
+      pattern: /发热|发烧|体温|低烧|高烧/,
+      level: "low",
+      summary: "先量体温、补水，重点看精神状态、呼吸和有没有皮疹。",
+      possible: ["感冒或流感", "其他感染", "环境过热或脱水"],
+      care: [
+        "按说明书间隔测量并记录体温",
+        "少量多次喝水，穿盖适中",
+        "多休息，保持房间通风"
+      ],
+      meds: [
+        "成人无禁忌时，可咨询药师后用解热镇痛药",
+        "儿童按年龄体重用儿童剂型，不要用成人药"
+      ],
+      avoid: [
+        "不要同时吃多种复方感冒药",
+        "不要用酒精擦浴",
+        "不要捂汗",
+        "不要自行用抗生素"
+      ],
+      urgent: [
+        "3个月以下婴儿发热",
+        "持续高热不退或抽搐",
+        "呼吸困难、意识不清",
+        "明显脱水、尿很少"
+      ]
+    },
+    {
+      id: "cough",
+      title: "咳嗽",
+      pattern: /咳嗽|咳痰|干咳|嗓子痒/,
+      level: "low",
+      summary: "先分干咳还是有痰，观察有没有气短、胸痛或咯血。",
+      possible: ["感冒后咳嗽", "过敏或咽炎", "支气管炎"],
+      care: [
+        "温水少量多次，保持空气湿润",
+        "1岁以上可少量喝蜂蜜水",
+        "有痰时先化痰，不要一味强力镇咳"
+      ],
+      meds: [
+        "干咳可咨询药师后用止咳药",
+        "有痰可咨询药师后用化痰药"
+      ],
+      avoid: [
+        "1岁以下不要吃蜂蜜",
+        "不要自行用抗生素",
+        "不要同时吃多种止咳复方药"
+      ],
+      urgent: [
+        "呼吸困难或嘴唇发紫",
+        "咯血或胸痛",
+        "高热不退",
+        "咳嗽超过3周不缓解"
+      ]
+    },
+    {
+      id: "sore_throat",
+      title: "喉咙痛",
+      pattern: /喉咙痛|嗓子疼|咽痛|嗓子痛/,
+      level: "low",
+      summary: "先多喝温水、少说话，观察有没有吞咽困难或呼吸困难。",
+      possible: ["感冒或咽炎", "用嗓过度", "过敏刺激"],
+      care: [
+        "温水或淡盐水漱口",
+        "少说话、少烟酒",
+        "室内保持湿润"
+      ],
+      meds: [
+        "可咨询药师后用含片或局部喷雾",
+        "成人无禁忌时，可咨询药师后用解热镇痛药缓解疼痛"
+      ],
+      avoid: [
+        "不要自行用抗生素",
+        "不要吃太烫、太辣的食物",
+        "不要用力清嗓子"
+      ],
+      urgent: [
+        "吞咽困难或张不开嘴",
+        "流口水、说话含糊",
+        "呼吸困难",
+        "高热不退"
+      ]
+    },
+    {
+      id: "nasal",
+      title: "鼻塞或流鼻涕",
+      pattern: /鼻塞|流鼻涕|打喷嚏|鼻炎/,
+      level: "low",
+      summary: "先冲洗、保湿，观察有没有高热、面部胀痛或黄绿脓涕加重。",
+      possible: ["普通感冒", "过敏性鼻炎", "鼻窦炎"],
+      care: [
+        "生理盐水冲洗鼻腔",
+        "多喝水、保持室内湿度",
+        "睡觉时适当垫高头部"
+      ],
+      meds: [
+        "可咨询药师后用生理海水喷雾",
+        "过敏相关可咨询药师后用抗组胺药"
+      ],
+      avoid: [
+        "不要长期连续用减充血喷鼻剂",
+        "不要自行用抗生素",
+        "不要用力擤鼻到耳朵发闷"
+      ],
+      urgent: [
+        "高热伴面部胀痛",
+        "眼眶周围红肿",
+        "呼吸困难或喘息",
+        "症状超过10天仍在加重"
+      ]
+    },
+    {
+      id: "headache",
+      title: "头痛",
+      pattern: /头痛|头疼|偏头痛/,
+      level: "low",
+      summary: "先休息、补水、减少屏幕，重点排除突发剧烈头痛和神经症状。",
+      possible: ["紧张性头痛", "睡眠不足或脱水", "感冒相关头痛"],
+      care: [
+        "安静休息，减少强光和屏幕",
+        "补水，规律吃饭",
+        "记录头痛位置、时长和诱因"
+      ],
+      meds: [
+        "成人无禁忌时，可咨询药师后用解热镇痛药",
+        "不要频繁长期用止痛药"
+      ],
+      avoid: [
+        "不要自行用处方止痛药",
+        "不要过量喝咖啡或能量饮料",
+        "不要忽视突然出现的剧烈头痛"
+      ],
+      urgent: [
+        "突然出现一生中最剧烈的头痛",
+        "说话不清、肢体无力、口角歪斜",
+        "发热伴脖子发硬",
+        "头部外伤后头痛加重"
+      ]
+    },
+    {
+      id: "dizziness",
+      title: "头晕",
+      pattern: /头晕|眩晕|天旋地转|站不稳/,
+      level: "medium",
+      summary: "先坐下或躺下防跌倒，观察有没有心慌、胸痛、说话不清或一侧无力。",
+      possible: ["低血糖或脱水", "耳石症或前庭问题", "血压波动"],
+      care: [
+        "立即坐下或躺下，避免摔倒",
+        "缓慢起身，先坐再站",
+        "适当喝水，按时吃饭"
+      ],
+      meds: [
+        "不要自行吃止晕药掩盖症状",
+        "如果反复发作，先让医生查明原因"
+      ],
+      avoid: [
+        "不要开车或登高",
+        "不要突然起身",
+        "不要自行加用降压药或降糖药"
+      ],
+      urgent: [
+        "胸痛、心慌或呼吸困难",
+        "说话不清、一侧无力",
+        "晕倒或意识不清",
+        "持续加重或伴剧烈头痛"
+      ]
+    },
+    {
+      id: "allergy",
+      title: "过敏或皮疹",
+      pattern: /过敏|皮疹|荨麻疹|起疹|皮肤痒|瘙痒/,
+      level: "low",
+      summary: "先远离可疑过敏原，观察有没有喉咙紧、呼吸困难或眼唇肿胀。",
+      possible: ["食物或药物过敏", "接触性皮炎", "荨麻疹"],
+      care: [
+        "停用可疑食物、药物或护肤品",
+        "冷敷止痒，不要抓破皮肤",
+        "记录皮疹出现时间和范围"
+      ],
+      meds: [
+        "可咨询药师后用抗组胺药",
+        "局部可咨询药师后用炉甘石洗剂"
+      ],
+      avoid: [
+        "不要自行用激素药膏长期涂脸",
+        "不要喝酒或洗热水澡",
+        "不要继续接触可疑过敏原"
+      ],
+      urgent: [
+        "喉咙紧、声音嘶哑",
+        "呼吸困难或喘息",
+        "嘴唇、舌头或眼睑肿胀",
+        "头晕、晕厥"
+      ]
+    },
+    {
+      id: "constipation",
+      title: "便秘",
+      pattern: /便秘|大便干|排便困难|拉不出来/,
+      level: "low",
+      summary: "先补水和膳食纤维，观察有没有腹痛、呕吐或便血。",
+      possible: ["饮水或纤维不足", "活动少或作息改变", "药物相关便秘"],
+      care: [
+        "每天分次喝水",
+        "增加蔬菜、水果和全谷物",
+        "固定时间排便，适当活动"
+      ],
+      meds: [
+        "可咨询药师后用容积性泻药或乳果糖",
+        "按说明书使用，不要长期依赖刺激性泻药"
+      ],
+      avoid: [
+        "不要长期自行用开塞露",
+        "不要用力屏气排便",
+        "不要自行灌肠"
+      ],
+      urgent: [
+        "剧烈腹痛或呕吐",
+        "大便带血或黑便",
+        "超过一周不排便且腹胀明显",
+        "新出现的便秘持续加重"
+      ]
+    },
+    {
+      id: "dysmenorrhea",
+      title: "痛经",
+      pattern: /痛经|月经痛|来月经.*痛|经期.*痛/,
+      level: "low",
+      summary: "先热敷、休息，观察疼痛是否进行性加重或伴异常出血。",
+      possible: ["原发性痛经", "子宫内膜异位症等继发原因", "受凉或疲劳"],
+      care: [
+        "下腹热敷，注意保暖",
+        "适当休息，避免剧烈运动",
+        "记录疼痛和月经周期"
+      ],
+      meds: [
+        "成人无禁忌时，可咨询药师后用解热镇痛药",
+        "按说明书使用，不要空腹吃"
+      ],
+      avoid: [
+        "不要自行加量或混用止痛药",
+        "不要用酒精或偏方",
+        "不要忽视进行性加重的痛经"
+      ],
+      urgent: [
+        "疼痛突然剧烈或伴晕厥",
+        "大量出血或怀孕可能",
+        "发热伴下腹痛",
+        "疼痛进行性加重"
+      ]
+    }
+  ];
+
+  function riskRank(level) {
+    return { low: 0, medium: 1, high: 2, emergency: 3 }[level] || 0;
+  }
+
+  function bumpRisk(level, target) {
+    return riskRank(target) > riskRank(level) ? target : level;
+  }
+
+  function triageSymptom(text, person, duration) {
+    var q = normalize(text);
+    var emergency = SYMPTOM_EMERGENCY_RULES.filter(function (rule) {
+      return rule.pattern.test(q);
+    });
+    if (emergency.length > 0) {
+      return {
+        level: "emergency",
+        guide: {
+          title: "需要立即处理",
+          summary:
+            "您描述的情况可能属于急症。先不要自行用药，立即就医或拨打 120。",
+          possible: [],
+          care: [
+            "立即停止活动，坐下或躺下，保持安全",
+            "拨打 120，或让身边的人马上送医",
+            "带上正在吃的药或药盒，交给医生"
+          ],
+          meds: [],
+          avoid: [
+            "不要自行加量、减量或换药",
+            "不要自行开车去医院",
+            "不要等待观察"
+          ],
+          urgent: [emergency.map(function (item) { return item.label; }).join("、")]
+        },
+        flags: ["出现急症信号：" + emergency.map(function (item) { return item.label; }).join("、")],
+        person: person,
+        duration: duration,
+        text: text
+      };
+    }
+
+    var guide = null;
+    var bestIndex = Infinity;
+    for (var i = 0; i < SYMPTOM_GUIDES.length; i += 1) {
+      var match = q.match(SYMPTOM_GUIDES[i].pattern);
+      if (match && match.index < bestIndex) {
+        guide = SYMPTOM_GUIDES[i];
+        bestIndex = match.index;
+      }
+    }
+    if (!guide) {
+      return null;
+    }
+
+    var effectivePerson = person;
+    if (/儿童|孩子|宝宝|小孩|婴儿|幼儿/.test(q)) {
+      effectivePerson = "儿童";
+    } else if (/孕妇|怀孕|备孕/.test(q)) {
+      effectivePerson = "孕妇";
+    } else if (/哺乳|母乳/.test(q)) {
+      effectivePerson = "哺乳期";
+    } else if (/老人|老年/.test(q)) {
+      effectivePerson = "老人";
+    }
+
+    var effectiveDuration = duration;
+    if (/一周|七天|半个月|一个月|很久/.test(q)) {
+      effectiveDuration = "一周以上";
+    } else if (/两天|2天|三天|3天|几天|四五天|一周内/.test(q)) {
+      effectiveDuration = "2-3天";
+    }
+
+    var level = guide.level;
+    var flags = [];
+    if (
+      effectivePerson === "儿童" ||
+      /儿童|孩子|宝宝|小孩|婴儿|幼儿/.test(q)
+    ) {
+      flags.push("儿童用药要按年龄和体重计算，先让医生或药师确认，不要用成人药。");
+      level = bumpRisk(level, "medium");
+    }
+    if (effectivePerson === "孕妇" || /孕妇|怀孕|备孕/.test(q)) {
+      flags.push("孕期和备孕期先问医生，不要自行用药。");
+      level = bumpRisk(level, "medium");
+    }
+    if (effectivePerson === "哺乳期" || /哺乳|母乳/.test(q)) {
+      flags.push("哺乳期用药要先问医生或药师，部分药会进入乳汁。");
+      level = bumpRisk(level, "medium");
+    }
+    if (effectivePerson === "老人" || /老人|老年/.test(q)) {
+      flags.push("老年人常同时吃多种药，先让药师核对相互作用。");
+      level = bumpRisk(level, "medium");
+    }
+    if (effectiveDuration === "一周以上") {
+      flags.push("症状超过一周还在持续，建议尽快就医查明原因。");
+      level = bumpRisk(level, "medium");
+    }
+    SYMPTOM_SEVERITY_RULES.forEach(function (rule) {
+      if (rule.pattern.test(q)) {
+        flags.push(rule.flag);
+        level = bumpRisk(level, rule.level);
+      }
+    });
+    if (/高烧|39度|39℃|40度|40℃/.test(q)) {
+      flags.push("高热或持续发热需要尽快就医，尤其是儿童和老人。");
+      level = bumpRisk(level, "high");
+    }
+    if (/越来越重|加重|越来越痛|持续加重/.test(q)) {
+      flags.push("症状在加重，不建议继续自行观察。");
+      level = bumpRisk(level, "high");
+    }
+
+    return {
+      level: level,
+      guide: guide,
+      flags: flags,
+      person: effectivePerson,
+      duration: effectiveDuration,
+      text: text
+    };
+  }
+
+  function icon(name) {
+    return ICONS[name] || "";
+  }
 
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -174,28 +709,88 @@
     });
   }
 
-  function findMatches(query) {
-    var requested = normalize(query);
-    var requestedApproval = normalizeApproval(query);
-    if (!requested) return [];
-    var records = approvedRecords();
+  function stripDosageWords(value) {
+    return normalize(value)
+      .replace(/(国药准字|批准文号)[a-z0-9]+/g, "")
+      .replace(
+        /(缓释|控释|肠溶|分散|咀嚼|泡腾|软胶囊|胶囊|胶丸|片剂|片|颗粒|口服液|糖浆|混悬液|滴剂|喷雾|软膏|乳膏|凝胶|栓|丸|散|贴|注射液|滴眼液)/g,
+        ""
+      )
+      .replace(/[0-9.]+(mg|g|ml|毫克|克|毫升)/g, "")
+      .replace(/[（）()【】\[\]·、，,。.\s\-]/g, "");
+  }
 
-    if (/国药准字/i.test(query)) {
-      return records.filter(function (record) {
-        return normalizeApproval(record.approval_number) === requestedApproval;
-      });
+  function scoreRecord(record, query) {
+    var q = normalize(query);
+    var qCore = stripDosageWords(query);
+    var name = normalize(record.drug_name);
+    var nameCore = stripDosageWords(record.drug_name);
+    var brands = String(record.brand_names || "")
+      .split(/[，,、/]+/)
+      .map(function (item) {
+        return normalize(item);
+      })
+      .filter(Boolean);
+    var ingredient = normalize(record.active_ingredient);
+    var ingredientCore = stripDosageWords(record.active_ingredient);
+
+    if (!q) return 0;
+    if (normalizeApproval(record.approval_number) === normalizeApproval(query)) {
+      return 100;
+    }
+    if (name === q) return 100;
+    if (brands.indexOf(q) !== -1) return 95;
+    if (q.length >= 2 && name.indexOf(q) !== -1) return 85;
+    if (name.length >= 2 && q.indexOf(name) !== -1) return 85;
+    if (qCore && nameCore && qCore === nameCore) return 80;
+    if (
+      q.length >= 2 &&
+      brands.some(function (brand) {
+        return brand.indexOf(q) !== -1;
+      })
+    ) {
+      return 75;
+    }
+    if (
+      qCore.length >= 2 &&
+      nameCore.length >= 2 &&
+      (nameCore.indexOf(qCore) !== -1 || qCore.indexOf(nameCore) !== -1)
+    ) {
+      return 72;
+    }
+    if (
+      ingredient &&
+      (ingredient === q || (ingredientCore && ingredientCore === qCore))
+    ) {
+      return 65;
     }
 
-    return records.filter(function (record) {
-      if (normalize(record.drug_name) === requested) return true;
-      var brands = String(record.brand_names || "")
-        .split(/[，,、/]+/)
-        .map(function (item) {
-          return normalize(item);
-        })
-        .filter(Boolean);
-      return brands.indexOf(requested) !== -1;
-    });
+    if (qCore.length >= 3 && nameCore.length >= 3) {
+      var qChars = Array.from(new Set(qCore.split("")));
+      var nChars = Array.from(new Set(nameCore.split("")));
+      var common = qChars.filter(function (char) {
+        return nChars.indexOf(char) !== -1;
+      }).length;
+      var ratio = common / Math.min(qChars.length, nChars.length);
+      if (ratio >= 0.6) return 55;
+    }
+    return 0;
+  }
+
+  function findMatches(query) {
+    return approvedRecords()
+      .map(function (record) {
+        return { record: record, score: scoreRecord(record, query) };
+      })
+      .filter(function (item) {
+        return item.score >= 60;
+      })
+      .sort(function (a, b) {
+        return b.score - a.score;
+      })
+      .map(function (item) {
+        return item.record;
+      });
   }
 
   function evaluateSafety(question, drugName) {
@@ -203,10 +798,18 @@
     if (!q) {
       return { status: "pass" };
     }
-    if (EMERGENCY_RULES.some(function (rule) { return rule.test(q); })) {
+    if (
+      EMERGENCY_RULES.some(function (rule) {
+        return rule.test(q);
+      })
+    ) {
       return { status: "emergency" };
     }
-    if (REFUSE_RULES.some(function (rule) { return rule.test(q); })) {
+    if (
+      REFUSE_RULES.some(function (rule) {
+        return rule.test(q);
+      })
+    ) {
       return { status: "refuse_handoff" };
     }
     if (UNCLEAR_DRUG_PATTERN.test(normalize(drugName))) {
@@ -219,8 +822,13 @@
   }
 
   function buildResult(record) {
-    var doctorQuestions = [record.contraindications_label, record.cautions_label]
-      .map(function (value) { return String(value || "").trim(); })
+    var doctorQuestions = [
+      record.contraindications_label,
+      record.cautions_label
+    ]
+      .map(function (value) {
+        return String(value || "").trim();
+      })
       .filter(Boolean)
       .join("\n");
     var timing = String(record.timing_label || "").trim();
@@ -241,10 +849,16 @@
           ? record.drug_name + "（" + record.dosage_form + "）"
           : record.drug_name
       },
-      { title: "用来干嘛", content: valueOrPlaceholder(record.indications_plain) },
+      {
+        title: "用来干嘛",
+        content: valueOrPlaceholder(record.indications_plain)
+      },
       { title: "怎么吃", content: valueOrPlaceholder(record.how_to_take_label) },
       { title: "什么时候吃", content: valueOrPlaceholder(record.timing_label) },
-      { title: "忘记吃怎么办", content: valueOrPlaceholder(record.missed_dose_label) },
+      {
+        title: "忘记吃怎么办",
+        content: valueOrPlaceholder(record.missed_dose_label)
+      },
       {
         title: "哪些人要先问医生",
         content: doctorQuestions || "说明书没写，请咨询药师"
@@ -253,7 +867,10 @@
         title: "可能的不舒服",
         content: valueOrPlaceholder(record.adverse_reactions_label)
       },
-      { title: "什么情况马上就医", content: valueOrPlaceholder(record.red_flags) },
+      {
+        title: "什么情况马上就医",
+        content: valueOrPlaceholder(record.red_flags)
+      },
       { title: "一句话记住", content: remember }
     ];
 
@@ -267,12 +884,14 @@
       sections: sections,
       reminder:
         "这份说明只是帮您看懂说明书，不能代替医生/药师。具体用药以说明书和医嘱为准。",
+      keyPoint: remember,
       disclaimer:
         "如果药名、规格或来源与您手里的药盒不一致，请咨询药师。",
       source: {
         name: String(record.source_url || "").trim() || "来源未注明",
         version: String(record.source_version || "").trim() || "未注明",
-        revisionDate: String(record.label_revision_date || "").trim() || "未注明",
+        revisionDate:
+          String(record.label_revision_date || "").trim() || "未注明",
         reviewedBy: String(record.reviewed_by || "").trim(),
         reviewDate: String(record.review_date || "").trim()
       },
@@ -311,7 +930,7 @@
       }
     }
     return (
-      '<div class="status" data-tone="' +
+      '<div class="status-line" data-tone="' +
       tone +
       '" role="status">' +
       '<span class="status-dot" aria-hidden="true"></span>' +
@@ -323,20 +942,22 @@
 
   function headerHtml() {
     return (
-      '<header class="brand">' +
-      '<div class="logo" aria-hidden="true">药</div>' +
-      '<div class="brand-copy">' +
-      '<p class="eyebrow">用药说明 · 已审核版</p>' +
-      "<h1>用药说明</h1>" +
-      '<p class="subtitle">只查已审核说明书，先判断风险，再讲清楚怎么吃</p>' +
-      "</div></header>" +
-      statusHtml()
+      '<header class="topbar">' +
+      '<div class="brand-mark" aria-hidden="true">药</div>' +
+      '<div class="topbar-copy">' +
+      "<strong>用药说明</strong>" +
+      "<span>已审核说明书 · 长辈版</span>" +
+      "</div>" +
+      '<div class="trust-badge">' +
+      icon("shield") +
+      "药师审核</div>" +
+      "</header>"
     );
   }
 
   function footerHtml() {
     return (
-      '<p class="foot">本应用只帮您看懂已审核说明书，不能代替医生或药师。<br />' +
+      '<p class="foot">只帮您看懂已审核说明书，不能代替医生或药师。<br />' +
       "紧急情况请立即就医或拨打 120。" +
       '<span class="version">' +
       VERSION +
@@ -351,89 +972,233 @@
         ? state.data.pending_count
         : 0;
     var photo = state.photo
-      ? '<div class="field"><img src="' +
+      ? '<div class="photo-preview">' +
+        '<img src="' +
         escapeHtml(state.photo) +
-        '" alt="刚拍下的药盒照片" style="width:100%;max-height:240px;object-fit:contain;border-radius:14px;border:1px solid #d9d2c3;background:#fff" />' +
-        '<button class="ghost" type="button" data-action="clear-photo">移除照片</button>' +
-        '<p class="small muted">自动识别还没接入。请对照照片，在上面的输入框填写药名。</p></div>'
+        '" alt="刚拍下的药盒照片" />' +
+        '<button class="link-back" type="button" data-action="clear-photo">移除照片</button>' +
+        '<p class="camera-note">自动识别还没接入。请对照照片，在上面的输入框填写药名。</p>' +
+        "</div>"
       : "";
 
-    return (
-      '<section class="card">' +
-      "<h2>查一份说明书</h2>" +
-      '<p class="lead">只查药师审核通过的记录；查不到就明确说查不到，不猜。</p>' +
-      '<form id="search-form" novalidate>' +
-      '<div class="field">' +
-      '<label class="field-label" for="drug-name">药名、品牌名或国药准字</label>' +
-      '<input id="drug-name" class="input" name="drugName" type="text" autocomplete="off" placeholder="例如：布洛芬缓释胶囊" value="' +
+    var drugPanel =
+      '<label class="search-label" for="drug-name">查药名</label>' +
+      '<div class="search-shell">' +
+      icon("search") +
+      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="布洛芬、芬必得、国药准字…" value="' +
       escapeHtml(state.query) +
       '" />' +
+      '<button class="search-btn" type="submit">查</button>' +
       "</div>" +
-      '<div class="field">' +
-      '<label class="field-label" for="question">您想问什么（可不填）</label>' +
-      '<input id="question" class="input" name="question" type="text" autocomplete="off" placeholder="例如：怎么吃、饭前还是饭后" value="' +
+      '<div class="chip-row" aria-label="常见问题">' +
+      '<button class="chip" type="button" data-question="怎么吃">怎么吃</button>' +
+      '<button class="chip" type="button" data-question="饭前还是饭后">饭前饭后</button>' +
+      '<button class="chip" type="button" data-question="漏服怎么办">漏服</button>' +
+      '<button class="chip" type="button" data-question="有什么副作用">副作用</button>' +
+      "</div>" +
+      '<div class="question-row">' +
+      '<input id="question" class="question-input" name="question" type="text" autocomplete="off" placeholder="想追问什么？可不填" value="' +
       escapeHtml(state.question) +
       '" />' +
       "</div>" +
-      '<div class="actions two">' +
-      '<button class="primary" type="submit">查说明</button>' +
-      '<label class="secondary" for="photo-input" style="display:grid;place-items:center;margin:0">拍药瓶</label>' +
+      '<div class="camera-row">' +
+      '<label class="camera-btn" for="photo-input">' +
+      icon("camera") +
+      "拍药瓶</label>" +
+      '<span class="camera-note">自动识别接入中，先手动核对药名</span>' +
       "</div>" +
-      '<input id="photo-input" class="hidden" type="file" accept="image/*" capture="environment" />' +
-      photo +
-      "</form>" +
-      '<p class="small muted">急症、孕妇、儿童、加量减量、停药换药、药物同吃等问题，会先转人工或就医。</p>' +
-      "</section>" +
-      '<section class="card">' +
-      "<h2>药库里现在有什么</h2>" +
-      '<p class="lead">已审核 ' +
+      '<input id="photo-input" class="photo-input" type="file" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />' +
+      photo;
+
+    var personOptions = ["成人", "儿童", "孕妇", "哺乳期", "老人"]
+      .map(function (person) {
+        return (
+          '<button class="seg-chip' +
+          (state.person === person ? " is-active" : "") +
+          '" type="button" data-person="' +
+          person +
+          '" aria-pressed="' +
+          (state.person === person ? "true" : "false") +
+          '">' +
+          person +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var durationOptions = ["今天", "2-3天", "一周以上"]
+      .map(function (duration) {
+        return (
+          '<button class="seg-chip' +
+          (state.duration === duration ? " is-active" : "") +
+          '" type="button" data-duration="' +
+          duration +
+          '" aria-pressed="' +
+          (state.duration === duration ? "true" : "false") +
+          '">' +
+          duration +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var symptomPanel =
+      '<label class="search-label" for="symptom-text">哪里不舒服</label>' +
+      '<textarea id="symptom-text" class="symptom-input" rows="3" placeholder="例如：喉咙痛、低烧、有点咳嗽，两天了">' +
+      escapeHtml(state.symptom) +
+      "</textarea>" +
+      '<div class="chip-row wrap" aria-label="常见症状">' +
+      '<button class="chip" type="button" data-symptom-fill="发烧，体温大约38度，人有点没力气">发热</button>' +
+      '<button class="chip" type="button" data-symptom-fill="咳嗽，有痰，喉咙有点痒">咳嗽</button>' +
+      '<button class="chip" type="button" data-symptom-fill="喉咙痛，吞口水有点疼">喉咙痛</button>' +
+      '<button class="chip" type="button" data-symptom-fill="拉肚子，大便比较稀，肚子有点胀">腹泻</button>' +
+      '<button class="chip" type="button" data-symptom-fill="头痛，太阳穴胀，昨晚没睡好">头痛</button>' +
+      '<button class="chip" type="button" data-symptom-fill="身上起疹子，很痒，像是过敏">过敏</button>' +
+      "</div>" +
+      '<p class="field-label">谁不舒服</p>' +
+      '<div class="seg-row" aria-label="谁不舒服">' +
+      personOptions +
+      "</div>" +
+      '<p class="field-label">多久了</p>' +
+      '<div class="seg-row" aria-label="症状持续多久">' +
+      durationOptions +
+      "</div>" +
+      '<button class="search-btn wide" type="submit">看看怎么办</button>' +
+      '<p class="form-note">症状分诊只帮您判断轻重和就医时机，不是诊断，也不开处方。</p>';
+
+    var symptomTiles = [
+      { label: "发热", hint: "量体温 · 看精神状态", icon: "thermometer", fill: "发烧，体温大约38度，人有点没力气" },
+      { label: "咳嗽", hint: "干咳还是有痰", icon: "wind", fill: "咳嗽，有痰，喉咙有点痒" },
+      { label: "喉咙痛", hint: "吞咽 · 呼吸", icon: "throat", fill: "喉咙痛，吞口水有点疼" },
+      { label: "腹泻", hint: "补液 · 防脱水", icon: "stomach", fill: "拉肚子，大便比较稀，肚子有点胀" },
+      { label: "头痛", hint: "突发 · 神经症状", icon: "head", fill: "头痛，太阳穴胀，昨晚没睡好" },
+      { label: "过敏", hint: "皮疹 · 呼吸", icon: "flower", fill: "身上起疹子，很痒，像是过敏" }
+    ]
+      .map(function (item) {
+        return (
+          '<button class="symptom-tile" type="button" data-symptom-fill="' +
+          escapeHtml(item.fill) +
+          '" data-mode="symptom">' +
+          '<span class="symptom-tile-icon">' +
+          icon(item.icon) +
+          "</span>" +
+          "<strong>" +
+          item.label +
+          "</strong>" +
+          "<span>" +
+          item.hint +
+          "</span>" +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var heroTitle =
+      state.mode === "symptom"
+        ? "哪里不舒服，<br /><em>先分轻重。</em>"
+        : "这个药，<br /><em>到底怎么吃？</em>";
+    var heroSub =
+      state.mode === "symptom"
+        ? "说说哪里不舒服、多久了，先看有没有危险信号，再给护理和用药方向。"
+        : "输入药名或品牌名，查已审核说明书。查不到不猜，高风险先转人工。";
+
+    return (
+      '<section class="hero">' +
+      '<p class="hero-kicker">先判断风险，再讲清楚</p>' +
+      "<h1>" +
+      heroTitle +
+      "</h1>" +
+      '<p class="hero-sub">' +
+      heroSub +
+      "</p>" +
+      '<div class="hero-stats"><span><strong>' +
       count +
-      " 条" +
-      (pending > 0 ? "；另有 " + pending + " 条待审核，未展示" : "") +
-      "。</p>" +
-      '<div class="notice"><strong>为什么查不到</strong>未审核、驳回或过期的记录不会进入患者端。查不到时，请拍清楚药盒正面或咨询药师。</div>' +
-      '<ol class="steps">' +
-      '<li><span class="step-number">1</span><span>输入药名、品牌名或国药准字。</span></li>' +
-      '<li><span class="step-number">2</span><span>有急症或高风险问题，先转人工或就医。</span></li>' +
-      '<li><span class="step-number">3</span><span>查到已审核记录，才展示九段说明和来源。</span></li>' +
-      "</ol>" +
+      "</strong> 条已审核</span><span>药师审核后展示</span><span>免费云端版</span></div>" +
       "</section>" +
-      '<section class="card">' +
-      "<h2>数据会更新</h2>" +
-      '<p class="lead">药库放在 GitHub 仓库里。药师批准新记录后重新发布，手机重新打开或下拉刷新就能拿到新数据。</p>' +
-      '<p class="small muted">网络不好时，会显示上次保存的药库；不会把旧数据说成最新。</p>' +
-      "</section>"
+      '<section class="search-card">' +
+      '<div class="mode-switch" role="tablist" aria-label="查询方式">' +
+      '<button class="mode-tab' +
+      (state.mode === "drug" ? " is-active" : "") +
+      '" type="button" role="tab" aria-selected="' +
+      (state.mode === "drug" ? "true" : "false") +
+      '" data-mode="drug">' +
+      icon("pill") +
+      "查药名</button>" +
+      '<button class="mode-tab' +
+      (state.mode === "symptom" ? " is-active" : "") +
+      '" type="button" role="tab" aria-selected="' +
+      (state.mode === "symptom" ? "true" : "false") +
+      '" data-mode="symptom">' +
+      icon("thermometer") +
+      "说症状</button>" +
+      "</div>" +
+      '<form id="search-form" novalidate>' +
+      (state.mode === "symptom" ? symptomPanel : drugPanel) +
+      "</form>" +
+      "</section>" +
+      '<section class="section-block">' +
+      '<div class="section-head"><div><p class="eyebrow">快速入口</p><h2>常见不舒服</h2></div><span>点一下就能问</span></div>' +
+      '<div class="symptom-grid">' +
+      symptomTiles +
+      "</div>" +
+      "</section>" +
+      '<section class="status-card">' +
+      '<div class="status-card-head"><strong>药库状态</strong><span>只展示已审核记录</span></div>' +
+      '<div class="status-stats"><div><span class="count">' +
+      count +
+      '</span><span class="count-label">条已审核</span></div><div class="pending-pill">' +
+      (pending > 0 ? pending + " 条待审核" : "暂无待审核") +
+      "</div></div>" +
+      '<p class="count-note">' +
+      (pending > 0
+        ? "另有 " + pending + " 条待审核，未展示。"
+        : "查不到时，请拍清楚药盒正面或咨询药师。") +
+      "</p>" +
+      "</section>" +
+      '<section class="info-grid">' +
+      '<div class="info-card"><div class="info-icon">' +
+      icon("shield") +
+      "</div><div><strong>只查已审核</strong><p>未批准、驳回或过期的记录不会出现在这里。</p></div></div>" +
+      '<div class="info-card"><div class="info-icon">' +
+      icon("clock") +
+      "</div><div><strong>症状先分诊</strong><p>先看有没有危险信号，再给护理和用药方向。</p></div></div>" +
+      '<div class="info-card"><div class="info-icon">' +
+      icon("alert") +
+      "</div><div><strong>高风险先停下</strong><p>急症、孕妇、儿童、加量减量先转人工或就医。</p></div></div>" +
+      "</section>" +
+      '<div class="safety-note"><strong>安全边界</strong>本应用只复述已审核说明书，症状分诊不是诊断，也不开处方。紧急情况请立即就医或拨打 120。</div>'
     );
   }
 
   function selectionHtml(payload) {
-    var items = payload.matches
+    var items = (payload.matches || [])
       .map(function (record) {
         return (
-          '<li><button type="button" data-action="select" data-id="' +
+          '<li><button class="choice-btn" type="button" data-action="select" data-id="' +
           escapeHtml(record.drug_id) +
           '">' +
-          "<strong>" +
+          '<span class="choice-main"><strong>' +
           escapeHtml(record.drug_name) +
-          "</strong>" +
-          "<span>" +
+          "</strong><span>" +
           escapeHtml(record.manufacturer || "厂家未注明") +
           " · " +
           escapeHtml(record.strength || "规格未注明") +
           " · " +
           escapeHtml(record.dosage_form || "剂型未注明") +
-          "</span></button></li>"
+          "</span></span>" +
+          '<span class="choice-arrow" aria-hidden="true">→</span>' +
+          "</button></li>"
         );
       })
       .join("");
     return (
-      '<section class="card">' +
-      "<h2>找到多份同名记录</h2>" +
+      '<section class="sheet">' +
+      "<h2>找到多份相近记录</h2>" +
       '<p class="lead">请核对药盒上的厂家、规格和剂型，再选一个。</p>' +
-      '<ul class="selection">' +
+      '<ul class="choice-list">' +
       items +
       "</ul>" +
-      '<button class="ghost" type="button" data-action="back">返回重查</button>' +
+      '<button class="link-back" type="button" data-action="back">返回重查</button>' +
       "</section>"
     );
   }
@@ -443,95 +1208,105 @@
     var emergency = payload.safety.status === "emergency";
     var record = payload.record;
     return (
-      '<section class="safety ' +
+      '<section class="safety-card ' +
       (emergency ? "emergency" : "") +
       '">' +
+      '<div class="safety-icon">' +
+      icon("alert") +
+      "</div>" +
       '<p class="kicker">' +
       escapeHtml(copy.kicker) +
       "</p>" +
       "<h2>" +
       escapeHtml(copy.title) +
       "</h2>" +
-      '<p><strong>' +
+      "<p><strong>" +
       escapeHtml(copy.message) +
       "</strong></p>" +
       "<p>" +
       escapeHtml(copy.nextStep) +
       "</p>" +
       (record
-        ? '<p class="small muted">您查的药：' +
+        ? '<p class="safety-record">您查的药：' +
           escapeHtml(record.drug_name) +
           "。下面不展示剂量说明，避免把高风险问题当成普通问题回答。</p>"
         : "") +
       '<div class="actions">' +
       (emergency
-        ? '<a class="primary" href="tel:120" style="display:grid;place-items:center;text-decoration:none">拨打 120</a>'
+        ? '<a class="primary" href="tel:120">拨打 120</a>'
         : "") +
       '<button class="secondary" type="button" data-action="back">返回重查</button>' +
-      "</div>" +
-      "</section>"
+      "</div></section>"
     );
   }
 
   function handoffHtml(payload) {
     return (
-      '<section class="card">' +
+      '<section class="sheet">' +
+      '<div class="empty-icon">' +
+      icon("pharmacist") +
+      "</div>" +
       "<h2>需要药师帮助</h2>" +
       '<p class="lead">请带着药盒或说明书，联系开药医生或附近药店药师。</p>' +
-      '<div class="notice"><strong>不要自行处理</strong>不要自行加量、减量、停药或换药。情况紧急时，请立即就医或拨打 120。</div>' +
+      '<div class="safety-note"><strong>不要自行处理</strong>不要自行加量、减量、停药或换药。情况紧急时，请立即就医或拨打 120。</div>' +
       (payload.record
-        ? '<p class="small muted">您查的药：' +
+        ? '<p class="safety-record">您查的药：' +
           escapeHtml(payload.record.drug_name) +
           "</p>"
         : "") +
-      '<div class="actions">' +
-      '<button class="secondary" type="button" data-action="back">返回</button>' +
-      "</div></section>"
+      '<div class="actions"><button class="secondary" type="button" data-action="back">返回</button></div>' +
+      "</section>"
     );
   }
 
   function notFoundHtml(payload) {
     return (
-      '<section class="card">' +
+      '<section class="empty-state">' +
+      '<div class="empty-icon">' +
+      icon("search") +
+      "</div>" +
       "<h2>暂时没有可靠说明</h2>" +
-      '<p class="lead">这个药我暂时没有可靠说明，不能拿您的用药安全去猜。请拍清楚药盒正面，或咨询药师；不用拍说明书内页。</p>' +
+      "<p>这个药我暂时没有可靠说明，不能拿您的用药安全去猜。请拍清楚药盒正面，或咨询药师；不用拍说明书内页。</p>" +
       (payload && payload.query
-        ? '<p class="small muted">您查的是：' +
+        ? '<span class="query-chip">您查的是：' +
           escapeHtml(payload.query) +
-          "</p>"
+          "</span>"
         : "") +
-      '<div class="actions">' +
-      '<button class="primary" type="button" data-action="back">返回输入药名</button>' +
-      "</div></section>"
+      '<div class="actions"><button class="primary" type="button" data-action="back">返回输入药名</button></div>' +
+      "</section>"
     );
   }
 
   function clarifyHtml(payload) {
     return (
-      '<section class="card">' +
+      '<section class="empty-state">' +
+      '<div class="empty-icon">' +
+      icon("info") +
+      "</div>" +
       "<h2>还需要核对信息</h2>" +
-      '<p class="lead">' +
+      "<p>" +
       escapeHtml(
         (payload && payload.message) ||
           "请先输入准确的药名、品牌名或国药准字。"
       ) +
       "</p>" +
-      '<div class="actions">' +
-      '<button class="primary" type="button" data-action="back">返回重查</button>' +
-      "</div></section>"
+      '<div class="actions"><button class="primary" type="button" data-action="back">返回重查</button></div>' +
+      "</section>"
     );
   }
 
   function errorHtml() {
     return (
-      '<section class="card">' +
+      '<section class="empty-state">' +
+      '<div class="empty-icon">' +
+      icon("alert") +
+      "</div>" +
       "<h2>药库没有加载成功</h2>" +
-      '<p class="lead">' +
+      "<p>" +
       escapeHtml(state.error || "请检查网络后重试。") +
       "</p>" +
-      '<div class="actions">' +
-      '<button class="primary" type="button" data-action="retry">重新加载</button>' +
-      "</div></section>"
+      '<div class="actions"><button class="primary" type="button" data-action="retry">重新加载</button></div>' +
+      "</section>"
     );
   }
 
@@ -542,9 +1317,9 @@
     var sections = view.sections
       .map(function (section, index) {
         return (
-          "<li><span class=\"num\">" +
+          '<li><span class="num">' +
           String(index + 1).padStart(2, "0") +
-          "</span><div><h3>" +
+          '</span><div class="section-body"><h3>' +
           escapeHtml(section.title) +
           "</h3><p>" +
           escapeHtml(section.content) +
@@ -554,14 +1329,20 @@
       .join("");
 
     return (
+      '<div class="result-nav">' +
+      '<button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button>" +
+      "<span>已审核说明书</span>" +
+      "</div>" +
       '<div id="result-root" class="' +
       (state.large ? "large-text" : "") +
       '">' +
-      (labelOnly
-        ? '<div class="notice"><strong>只复述说明书</strong>下面内容只来自已审核说明书，不能替代医生或药师的个体化判断。</div>'
-        : "") +
-      '<section class="drug-head">' +
-      '<p class="meta">' +
+      '<section class="drug-card">' +
+      '<div class="drug-icon">' +
+      icon("pill") +
+      "</div>" +
+      '<p class="drug-meta">' +
       escapeHtml(view.drug.manufacturer || "厂家未注明") +
       " · " +
       escapeHtml(view.drug.strength || "规格未注明") +
@@ -569,36 +1350,48 @@
       "<h2>" +
       escapeHtml(view.drug.name) +
       "</h2>" +
-      '<p class="form">' +
+      '<p class="drug-form">' +
       escapeHtml(view.drug.dosageForm || "剂型未注明") +
-      "</p></section>" +
-      '<div class="result-tools">' +
-      '<button class="tool" type="button" data-action="speak">朗读说明</button>' +
+      "</p>" +
+      '<span class="verified">' +
+      icon("check") +
+      "已审核</span>" +
+      "</section>" +
+      '<div class="tools">' +
+      '<button class="tool" type="button" data-action="speak">' +
+      icon("speaker") +
+      "朗读</button>" +
       '<button class="tool" type="button" data-action="large" aria-pressed="' +
       (state.large ? "true" : "false") +
       '">' +
-      (state.large ? "关闭大字" : "开启大字") +
+      icon("type") +
+      (state.large ? "关闭大字" : "大字") +
       "</button>" +
-      '<button class="tool red" type="button" data-action="handoff">需要药师帮助</button>' +
+      '<button class="tool red" type="button" data-action="handoff">' +
+      icon("pharmacist") +
+      "找药师</button>" +
       "</div>" +
-      '<p id="speech-status" class="small muted" aria-live="polite"></p>' +
-      '<div class="summary"><strong>先看这一句</strong><p>' +
-      escapeHtml(view.reminder) +
+      '<p id="speech-status" class="status-line" aria-live="polite"></p>' +
+      (labelOnly
+        ? '<div class="safety-note"><strong>只复述说明书</strong>下面内容只来自已审核说明书，不能替代医生或药师的个体化判断。</div>'
+        : "") +
+      '<div class="summary-card"><strong>先看这一句</strong><p>' +
+      escapeHtml(view.keyPoint) +
       "</p></div>" +
       '<ol class="sections">' +
       sections +
       "</ol>" +
-      '<section class="source"><h3>资料来源</h3><dl>' +
-      "<div><dt>来源名称</dt><dd>" +
+      '<section class="source-card"><h3>资料来源</h3><dl class="source-grid">' +
+      '<div class="source-item"><dt>来源名称</dt><dd>' +
       escapeHtml(view.source.name) +
       "</dd></div>" +
-      "<div><dt>来源版本</dt><dd>" +
+      '<div class="source-item"><dt>来源版本</dt><dd>' +
       escapeHtml(view.source.version) +
       "</dd></div>" +
-      "<div><dt>修订日期</dt><dd>" +
+      '<div class="source-item"><dt>修订日期</dt><dd>' +
       escapeHtml(view.source.revisionDate) +
       "</dd></div>" +
-      "<div><dt>审核状态</dt><dd><strong>已审核</strong>" +
+      '<div class="source-item"><dt>审核状态</dt><dd>已审核' +
       (view.source.reviewedBy
         ? " · " + escapeHtml(view.source.reviewedBy)
         : "") +
@@ -606,19 +1399,193 @@
         ? " · " + escapeHtml(view.source.reviewDate)
         : "") +
       "</dd></div>" +
-      '</dl><p class="disclaimer">' +
+      '</dl><p class="source-disclaimer">' +
       escapeHtml(view.disclaimer) +
-      "</p></section>" +
+      "</p></section></div>"
+    );
+  }
+
+  function symptomResultHtml(payload) {
+    var result = payload.result;
+    var guide = result.guide;
+    var risk = {
+      low: {
+        label: "可以先观察",
+        className: "low",
+        note: "目前没有看到急症信号，先按下面做，继续观察变化。"
+      },
+      medium: {
+        label: "建议咨询药师",
+        className: "medium",
+        note: "这种情况更适合先问药师或医生，不要只靠自行用药。"
+      },
+      high: {
+        label: "建议尽快就医",
+        className: "high",
+        note: "症状或人群风险偏高，建议尽快让医生判断，先不要自行用药。"
+      },
+      emergency: {
+        label: "立即就医",
+        className: "emergency",
+        note: "出现急症信号，请立即拨打 120 或让身边的人马上送医。"
+      }
+    }[result.level] || {
+      label: "建议咨询药师",
+      className: "medium",
+      note: "先让药师或医生判断。"
+    };
+
+    var flags = (result.flags || []).length
+      ? '<div class="caution-strip">' +
+        icon("alert") +
+        "<div><strong>需要特别注意</strong><ul>" +
+        result.flags
+          .map(function (flag) {
+            return "<li>" + escapeHtml(flag) + "</li>";
+          })
+          .join("") +
+        "</ul></div></div>"
+      : "";
+
+    var possible = (guide.possible || []).length
+      ? '<section class="guide-block"><div class="guide-icon">' +
+        icon("search") +
+        '</div><div><h3>可能相关的情况</h3><p class="guide-note">不是诊断，只是帮您和药师沟通。</p><ul class="dot-list">' +
+        guide.possible
+          .map(function (item) {
+            return "<li>" + escapeHtml(item) + "</li>";
+          })
+          .join("") +
+        "</ul></div></section>"
+      : "";
+
+    var care = (guide.care || []).length
+      ? '<section class="guide-block"><div class="guide-icon">' +
+        icon("check") +
+        '</div><div><h3>现在可以先做</h3><ul class="check-list">' +
+        guide.care
+          .map(function (item) {
+            return (
+              "<li>" + icon("check") + "<span>" + escapeHtml(item) + "</span></li>"
+            );
+          })
+          .join("") +
+        "</ul></div></section>"
+      : "";
+
+    var medItems = guide.meds || [];
+    if (result.person === "儿童") {
+      medItems = medItems.filter(function (item) {
+        return /儿童|孩子|宝宝|婴儿|体重/.test(item);
+      });
+      if (medItems.length === 0) {
+        medItems = [
+          "儿童用药先让医生或药师按年龄体重确认，不要自行用成人药"
+        ];
+      }
+    } else if (result.person === "孕妇" || result.person === "哺乳期") {
+      medItems = [];
+    }
+
+    var meds =
+      medItems.length &&
+      result.level !== "high" &&
+      result.level !== "emergency"
+        ? '<section class="guide-block med-block"><div class="guide-icon">' +
+          icon("pill") +
+          '</div><div><h3>可以问医生或药师的药</h3><p class="guide-note">只给药物类别，不是处方；用前让药师核对禁忌和正在吃的药。</p><ul class="med-list">' +
+          medItems
+            .map(function (item) {
+              return (
+                "<li>" + icon("pill") + "<span>" + escapeHtml(item) + "</span></li>"
+              );
+            })
+            .join("") +
+          "</ul></div></section>"
+        : "";
+
+    var avoid = (guide.avoid || []).length
+      ? '<section class="guide-block avoid-block"><div class="guide-icon">' +
+        icon("alert") +
+        '</div><div><h3>先别做</h3><ul class="avoid-list">' +
+        guide.avoid
+          .map(function (item) {
+            return "<li>" + escapeHtml(item) + "</li>";
+          })
+          .join("") +
+        "</ul></div></section>"
+      : "";
+
+    var urgent = (guide.urgent || []).length
+      ? '<section class="urgent-card"><div class="urgent-head">' +
+        icon("alert") +
+        "<strong>这些情况马上去医院</strong></div><ul>" +
+        guide.urgent
+          .map(function (item) {
+            return "<li>" + escapeHtml(item) + "</li>";
+          })
+          .join("") +
+        "</ul></section>"
+      : "";
+
+    var actions =
       '<div class="actions">' +
-      '<button class="secondary" type="button" data-action="back">返回</button>' +
-      "</div></div>"
+      (result.level === "emergency"
+        ? '<a class="primary danger" href="tel:120">拨打 120</a>'
+        : "") +
+      '<button class="secondary" type="button" data-action="symptom-handoff">找药师核对</button>' +
+      '<button class="link-back" type="button" data-action="symptom-reset">重新描述症状</button>' +
+      "</div>";
+
+    return (
+      '<div class="result-nav">' +
+      '<button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button>" +
+      "<span>症状分诊</span>" +
+      "</div>" +
+      '<section class="symptom-hero level-' +
+      risk.className +
+      '">' +
+      '<div class="risk-row"><span class="risk-badge ' +
+      risk.className +
+      '">' +
+      escapeHtml(risk.label) +
+      '</span><span class="not-diagnosis">不是诊断</span></div>' +
+      "<h2>" +
+      escapeHtml(guide.title) +
+      "</h2>" +
+      "<p>" +
+      escapeHtml(guide.summary) +
+      "</p>" +
+      '<p class="risk-note">' +
+      escapeHtml(risk.note) +
+      "</p>" +
+      '<div class="context-row"><span>' +
+      icon("user") +
+      escapeHtml(result.person) +
+      "</span><span>" +
+      icon("clock") +
+      escapeHtml(result.duration) +
+      "</span></div>" +
+      "</section>" +
+      flags +
+      possible +
+      care +
+      meds +
+      avoid +
+      urgent +
+      '<p class="triage-disclaimer">症状分诊只帮您判断轻重和就医时机，不能替代医生面诊，也不开处方。用药前请让药师核对禁忌和正在吃的其他药。</p>' +
+      actions
     );
   }
 
   function viewHtml() {
     if (state.loading) {
       return (
-        '<section class="card"><h2>正在加载药库</h2><p class="lead">请稍等，正在读取已审核记录。</p></section>'
+        '<section class="empty-state"><div class="empty-icon">' +
+        icon("book") +
+        "</div><h2>正在加载药库</h2><p>请稍等，正在读取已审核记录。</p></section>"
       );
     }
     if (state.error && !state.data) {
@@ -633,6 +1600,8 @@
         return handoffHtml(state.payload || {});
       case "result":
         return resultHtml(state.payload || {});
+      case "symptom_result":
+        return symptomResultHtml(state.payload || {});
       case "not_found":
         return notFoundHtml(state.payload || {});
       case "clarify":
@@ -645,7 +1614,7 @@
   function render() {
     var app = document.getElementById("app");
     if (!app) return;
-    app.innerHTML = headerHtml() + viewHtml() + footerHtml();
+    app.innerHTML = headerHtml() + statusHtml() + viewHtml() + footerHtml();
     bindEvents();
   }
 
@@ -673,6 +1642,11 @@
 
   function handleSearch(event) {
     event.preventDefault();
+    if (state.mode === "symptom") {
+      handleSymptom();
+      return;
+    }
+
     var nameInput = document.getElementById("drug-name");
     var questionInput = document.getElementById("question");
     var query = nameInput ? nameInput.value.trim() : "";
@@ -719,7 +1693,61 @@
       setView("safety", { safety: safety, record: record });
       return;
     }
-    setView("result", { record: record, question: question, safety: safety });
+    setView("result", {
+      record: record,
+      question: question,
+      safety: safety
+    });
+  }
+
+  function handleSymptom() {
+    var input = document.getElementById("symptom-text");
+    var text = input ? input.value.trim() : state.symptom;
+    state.symptom = text;
+
+    if (!text) {
+      setView("clarify", {
+        message: "请先说说哪里不舒服，比如发热、咳嗽、头痛，持续多久了。"
+      });
+      return;
+    }
+    if (text.length < 2) {
+      setView("clarify", {
+        message: "再具体一点：哪里不舒服、多久了、有没有发热或呼吸困难。"
+      });
+      return;
+    }
+
+    var result = triageSymptom(text, state.person, state.duration);
+    if (!result) {
+      setView("clarify", {
+        message:
+          "这个描述我还不能可靠分诊。请补充具体症状，比如“喉咙痛、低烧、咳嗽两天”，或直接找药师。"
+      });
+      return;
+    }
+    setView("symptom_result", { result: result });
+  }
+
+  function syncInputs() {
+    var drugInput = document.getElementById("drug-name");
+    if (drugInput) state.query = drugInput.value;
+    var questionInput = document.getElementById("question");
+    if (questionInput) state.question = questionInput.value;
+    var symptomInput = document.getElementById("symptom-text");
+    if (symptomInput) state.symptom = symptomInput.value;
+  }
+
+  function focusSearch() {
+    var id = state.mode === "symptom" ? "symptom-text" : "drug-name";
+    var input = document.getElementById(id);
+    if (!input) return;
+    try {
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+    } catch (error) {
+      input.focus();
+    }
   }
 
   function speakResult() {
@@ -750,15 +1778,124 @@
     window.speechSynthesis.speak(utterance);
   }
 
+  function handleAppInput(event) {
+    var target = event.target;
+    if (!target) return;
+    if (target.id === "drug-name") state.query = target.value;
+    if (target.id === "question") state.question = target.value;
+    if (target.id === "symptom-text") state.symptom = target.value;
+  }
+
+  function handleAppClick(event) {
+    syncInputs();
+
+    var fill = event.target.closest("[data-symptom-fill]");
+    if (fill) {
+      state.mode = "symptom";
+      state.symptom = fill.getAttribute("data-symptom-fill") || "";
+      render();
+      window.setTimeout(focusSearch, 40);
+      return;
+    }
+
+    var mode = event.target.closest("[data-mode]");
+    if (mode) {
+      state.mode = mode.getAttribute("data-mode") === "symptom" ? "symptom" : "drug";
+      render();
+      window.setTimeout(focusSearch, 40);
+      return;
+    }
+
+    var person = event.target.closest("[data-person]");
+    if (person) {
+      state.person = person.getAttribute("data-person") || "成人";
+      render();
+      return;
+    }
+
+    var duration = event.target.closest("[data-duration]");
+    if (duration) {
+      state.duration = duration.getAttribute("data-duration") || "今天";
+      render();
+      return;
+    }
+
+    var questionChip = event.target.closest("[data-question]");
+    if (questionChip) {
+      var questionInput = document.getElementById("question");
+      if (questionInput) {
+        questionInput.value = questionChip.getAttribute("data-question") || "";
+        state.question = questionInput.value;
+        questionInput.focus();
+      }
+      return;
+    }
+
+    var target = event.target.closest("[data-action]");
+    if (!target) return;
+    var action = target.getAttribute("data-action");
+    if (action === "retry") {
+      loadData();
+    } else if (action === "back") {
+      goBack();
+    } else if (action === "symptom-reset") {
+      state.mode = "symptom";
+      state.symptom = "";
+      setView("home", null);
+      window.setTimeout(focusSearch, 80);
+    } else if (action === "symptom-handoff") {
+      setView("handoff", { symptom: true });
+    } else if (action === "select") {
+      var id = target.getAttribute("data-id");
+      var matches = (state.payload && state.payload.matches) || [];
+      var record = matches.filter(function (item) {
+        return item.drug_id === id;
+      })[0];
+      if (record) {
+        var question = (state.payload && state.payload.question) || "";
+        var safety = evaluateSafety(question, record.drug_name);
+        if (
+          safety.status === "emergency" ||
+          safety.status === "refuse_handoff" ||
+          safety.status === "ask_clarify"
+        ) {
+          setView("safety", { safety: safety, record: record });
+        } else {
+          setView("result", {
+            record: record,
+            question: question,
+            safety: safety
+          });
+        }
+      }
+    } else if (action === "handoff") {
+      setView("handoff", {
+        record: state.payload && state.payload.record
+      });
+    } else if (action === "speak") {
+      speakResult();
+    } else if (action === "large") {
+      state.large = !state.large;
+      var root = document.getElementById("result-root");
+      if (root) root.classList.toggle("large-text", state.large);
+      target.setAttribute("aria-pressed", state.large ? "true" : "false");
+      target.innerHTML =
+        icon("type") + (state.large ? "关闭大字" : "大字");
+    } else if (action === "clear-photo") {
+      state.photo = "";
+      render();
+    }
+  }
+
   function bindEvents() {
     var form = document.getElementById("search-form");
     if (form) {
-      form.addEventListener("submit", handleSearch);
+      form.onsubmit = handleSearch;
     }
 
     var photoInput = document.getElementById("photo-input");
     if (photoInput) {
-      photoInput.addEventListener("change", function () {
+      photoInput.onchange = function () {
         var file = photoInput.files && photoInput.files[0];
         if (!file) return;
         if (file.size > 8 * 1024 * 1024) {
@@ -771,60 +1908,13 @@
           render();
         };
         reader.readAsDataURL(file);
-      });
+      };
     }
 
     var app = document.getElementById("app");
     if (!app) return;
-    app.addEventListener("click", function (event) {
-      var target = event.target.closest("[data-action]");
-      if (!target) return;
-      var action = target.getAttribute("data-action");
-      if (action === "retry") {
-        loadData();
-      } else if (action === "back") {
-        goBack();
-      } else if (action === "select") {
-        var id = target.getAttribute("data-id");
-        var matches =
-          (state.payload && state.payload.matches) || [];
-        var record = matches.filter(function (item) {
-          return item.drug_id === id;
-        })[0];
-        if (record) {
-          var question = (state.payload && state.payload.question) || "";
-          var safety = evaluateSafety(question, record.drug_name);
-          if (
-            safety.status === "emergency" ||
-            safety.status === "refuse_handoff" ||
-            safety.status === "ask_clarify"
-          ) {
-            setView("safety", { safety: safety, record: record });
-          } else {
-            setView("result", {
-              record: record,
-              question: question,
-              safety: safety
-            });
-          }
-        }
-      } else if (action === "handoff") {
-        setView("handoff", {
-          record: state.payload && state.payload.record
-        });
-      } else if (action === "speak") {
-        speakResult();
-      } else if (action === "large") {
-        state.large = !state.large;
-        var root = document.getElementById("result-root");
-        if (root) root.classList.toggle("large-text", state.large);
-        target.setAttribute("aria-pressed", state.large ? "true" : "false");
-        target.textContent = state.large ? "关闭大字" : "开启大字";
-      } else if (action === "clear-photo") {
-        state.photo = "";
-        render();
-      }
-    });
+    app.onclick = handleAppClick;
+    app.oninput = handleAppInput;
   }
 
   window.addEventListener("popstate", function (event) {
