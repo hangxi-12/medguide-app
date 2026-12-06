@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v63";
+const CACHE_NAME = "medguide-pages-v64";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=41",
-  "./app.js?v=58",
+  "./styles.css?v=42",
+  "./app.js?v=59",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -31,6 +31,12 @@ const SHELL = [
   "./assets/drug-images/H20040091.webp",
   "./assets/drug-images/Z20040063.webp",
   "./assets/drug-images/H50020728.webp",
+  "./assets/drug-images/H20013410.webp",
+  "./assets/drug-images/H22026193.webp",
+  "./assets/drug-images/H20031314.webp",
+  "./assets/drug-images/H19990291.webp",
+  "./assets/drug-images/DRUG106.webp",
+  "./assets/drug-images/DRUG112.webp",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -88,6 +94,19 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  if (/\/data\/drug-images\.json$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        .catch(() => caches.match("./data/drug-images.json"))
     );
     return;
   }

@@ -22,7 +22,7 @@
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.8";
+  var VERSION = "v1.16.9";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1221,6 +1221,9 @@
 
   function packageThumbHtml(record) {
     var src = imageValue(record, "front");
+    var local = savedBoxPhoto(record);
+    var real = realImageFor(record);
+    var tag = local ? "我拍" : real ? "实拍" : "";
     if (src) {
       return (
         '<span class="choice-photo">' +
@@ -1229,6 +1232,13 @@
         '" alt="' +
         escapeHtml(recordName(record)) +
         '包装图" loading="lazy" />' +
+        (tag
+          ? '<span class="thumb-photo-tag' +
+            (local ? " local" : "") +
+            '">' +
+            tag +
+            "</span>"
+          : "") +
         "</span>"
       );
     }
@@ -1857,6 +1867,29 @@
       { title: "一句话记住", content: remember }
     ];
 
+    var hasLabelBody = [
+      record.indications_plain,
+      record.how_to_take_label,
+      record.timing_label,
+      record.missed_dose_label,
+      record.contraindications_label,
+      record.cautions_label,
+      record.adverse_reactions_label,
+      record.red_flags
+    ].some(function (value) {
+      return Boolean(String(value || "").trim());
+    });
+    if (!hasLabelBody) {
+      sections = [
+        sections[0],
+        {
+          title: "说明书正文",
+          content:
+            "这条目前只收录了药名、厂家、规格和批准文号，说明书正文尚未导入；请以手上说明书为准，或让药师核对。"
+        }
+      ];
+    }
+
     return {
       drug: {
         name: recordName(record),
@@ -1872,11 +1905,14 @@
       disclaimer:
         "如果药名、规格或来源与您手里的药盒不一致，请咨询药师。",
       source: {
-        name:
-          String(record.source_name || record.source_version || "").trim() ||
-          "公开说明书",
+        name: hasLabelBody
+          ? String(record.source_name || record.source_version || "").trim() ||
+            "公开说明书"
+          : "药品基础信息",
         url: String(record.source_url || "").trim(),
-        version: String(record.source_version || "").trim() || "未注明",
+        version: hasLabelBody
+          ? String(record.source_version || "").trim() || "未注明"
+          : "说明书正文待导入",
         revisionDate:
           String(record.label_revision_date || "").trim() || "未注明",
         reviewedBy: String(record.reviewed_by || "").trim(),
@@ -2772,6 +2808,7 @@
     var view = buildResult(payload.record);
     var labelOnly =
       payload.safety && payload.safety.status === "answer_with_label";
+    var baseOnly = view.source.name === "药品基础信息";
     var sections = view.sections
       .map(function (section, index) {
         return (
@@ -2820,9 +2857,9 @@
         : "") +
       '<span class="verified">' +
       icon("check") +
-      "已整理" +
+      (baseOnly ? "药品 · 基础信息" : "已整理") +
       "</span>" +
-      typeBadgeHtml(payload.record) +
+      (baseOnly ? "" : typeBadgeHtml(payload.record)) +
       "</div>" +
       "</section>" +
       detailToolsHtml(payload.record) +
@@ -2846,7 +2883,8 @@
       '<div class="source-item"><dt>修订日期</dt><dd>' +
       escapeHtml(view.source.revisionDate) +
       "</dd></div>" +
-      '<div class="source-item"><dt>整理状态</dt><dd>已整理' +
+      '<div class="source-item"><dt>整理状态</dt><dd>' +
+      (baseOnly ? "待补说明书" : "已整理") +
       (view.source.reviewDate
         ? " · " + escapeHtml(view.source.reviewDate)
         : "") +

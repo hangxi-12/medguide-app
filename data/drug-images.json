@@ -1,21 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "updated_at": "2026-12-06",
   "note": "真实药盒图优先；仅作识别，具体以手上包装和说明书为准。",
   "records": [
-    {
-      "approval_number": "国药准字H10950295",
-      "drug_id": "DRUG101",
-      "drug_name": "阿司匹林肠溶片",
-      "manufacturer": "拜耳医药保健有限公司",
-      "strength": "100mg×30片",
-      "image": "assets/drug-images/H10950295.webp",
-      "note": "药盒图 · 拜耳原包装",
-      "source_name": "苏宁易购",
-      "source_url": "",
-      "verified_at": "2026-12-06",
-      "verified": true
-    },
     {
       "approval_number": "国药准字H10900089",
       "drug_id": "DRUG102",
@@ -26,6 +13,19 @@
       "note": "药盒图 · 中美史克原包装",
       "source_name": "800pharm",
       "source_url": "https://m.800pharm.com/detail?goodsId=2642239&skuId=2642282",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H10950295",
+      "drug_id": "DRUG101",
+      "drug_name": "阿司匹林肠溶片",
+      "manufacturer": "拜耳医药保健有限公司",
+      "strength": "100mg×30片",
+      "image": "assets/drug-images/H10950295.webp",
+      "note": "药盒图 · 拜耳原包装",
+      "source_name": "苏宁易购",
+      "source_url": "",
       "verified_at": "2026-12-06",
       "verified": true
     },
@@ -43,6 +43,32 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字H12021118",
+      "drug_id": "DRUG103",
+      "drug_name": "对乙酰氨基酚片",
+      "manufacturer": "中美天津史克制药有限公司",
+      "strength": "0.5g×10片",
+      "image": "assets/drug-images/H12021118.webp",
+      "note": "药盒图 · 中美史克原包装",
+      "source_name": "飞淘网",
+      "source_url": "https://m.ftxia.com/item.htm?id=doRk5onInMB3PG8WhQ",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H19990291",
+      "drug_id": "DRUG111",
+      "drug_name": "双氯芬酸二乙胺乳胶剂",
+      "manufacturer": "北京诺华制药有限公司",
+      "strength": "20g:0.2g",
+      "image": "assets/drug-images/H19990291.webp",
+      "note": "药盒图 · 亮健好药网 · 扶他林 20g",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/usage/1527.html",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字H20000690",
       "drug_id": "DRUG105",
       "drug_name": "蒙脱石散",
@@ -52,6 +78,19 @@
       "note": "药盒图 · 博福-益普生原包装",
       "source_name": "同仁堂云商城",
       "source_url": "https://m.tongrentangmall.com/GoodsIndex/478.html",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H20013410",
+      "drug_id": "DRUG107",
+      "drug_name": "铝碳酸镁咀嚼片",
+      "manufacturer": "拜耳医药保健有限公司",
+      "strength": "0.5g×20片",
+      "image": "assets/drug-images/H20013410.webp",
+      "note": "药盒图 · 亮健好药网 · 达喜 0.5g×20片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/drugguide/1502.html",
       "verified_at": "2026-12-06",
       "verified": true
     },
@@ -69,15 +108,58 @@
       "verified": true
     },
     {
-      "approval_number": "国药准字H12021118",
-      "drug_id": "DRUG103",
-      "drug_name": "对乙酰氨基酚片",
-      "manufacturer": "中美天津史克制药有限公司",
-      "strength": "0.5g×10片",
-      "image": "assets/drug-images/H12021118.webp",
-      "note": "药盒图 · 中美史克原包装",
+      "approval_number": "国药准字H20031314",
+      "drug_id": "DRUG110",
+      "drug_name": "盐酸氨溴索口服溶液",
+      "manufacturer": "上海勃林格殷格翰药业有限公司",
+      "strength": "100ml:0.6g",
+      "image": "assets/drug-images/H20031314.webp",
+      "note": "药盒图 · 京东健康 · 沐舒坦 100ml:0.6g",
+      "source_name": "京东健康",
+      "source_url": "https://item.jd.com/product/5z3tHAlhTvvIuJoHj71_pg.html",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H20040091",
+      "drug_id": "DRUG1690BAAE0D",
+      "drug_name": "左氧氟沙星片",
+      "manufacturer": "第一三共制药(北京)有限公司",
+      "strength": "0.5g*4片/盒",
+      "image": "assets/drug-images/H20040091.webp",
+      "note": "药盒图 · 第一三共原包装",
+      "source_name": "小轩窗",
+      "source_url": "https://www.9ifashion.com/brand/31906/1",
+      "verified_at": "2026-12-06",
+      "verified": true,
+      "aliases": [
+        "可乐必妥",
+        "Cravit"
+      ]
+    },
+    {
+      "approval_number": "国药准字H22026193",
+      "drug_id": "DRUG109",
+      "drug_name": "复方氨酚烷胺片",
+      "manufacturer": "吉林省吴太感康药业有限公司",
+      "strength": "12片×1盒",
+      "image": "assets/drug-images/H22026193.webp",
+      "note": "药盒图 · 亮健好药网 · 感康 12片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/6456.html",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H50020728",
+      "drug_id": "DRUG113",
+      "drug_name": "红霉素软膏",
+      "manufacturer": "重庆科瑞制药（集团）有限公司",
+      "strength": "1%×10g",
+      "image": "assets/drug-images/H50020728.webp",
+      "note": "药盒图 · 科瑞原包装",
       "source_name": "飞淘网",
-      "source_url": "https://m.ftxia.com/item.htm?id=doRk5onInMB3PG8WhQ",
+      "source_url": "https://m.ftxia.com/item.htm?id=bRjr8RnhGkqVY0bNHb",
       "verified_at": "2026-12-06",
       "verified": true
     },
@@ -115,23 +197,6 @@
       ]
     },
     {
-      "approval_number": "国药准字H20040091",
-      "drug_id": "DRUG1690BAAE0D",
-      "drug_name": "左氧氟沙星片",
-      "manufacturer": "第一三共制药(北京)有限公司",
-      "strength": "0.5g*4片/盒",
-      "image": "assets/drug-images/H20040091.webp",
-      "note": "药盒图 · 第一三共原包装",
-      "source_name": "小轩窗",
-      "source_url": "https://www.9ifashion.com/brand/31906/1",
-      "verified_at": "2026-12-06",
-      "verified": true,
-      "aliases": [
-        "可乐必妥",
-        "Cravit"
-      ]
-    },
-    {
       "approval_number": "国药准字Z20040063",
       "drug_id": "DRUGF56470B014",
       "drug_name": "连花清瘟胶囊",
@@ -145,15 +210,28 @@
       "verified": true
     },
     {
-      "approval_number": "国药准字H50020728",
-      "drug_id": "DRUG113",
-      "drug_name": "红霉素软膏",
-      "manufacturer": "重庆科瑞制药（集团）有限公司",
-      "strength": "1%×10g",
-      "image": "assets/drug-images/H50020728.webp",
-      "note": "药盒图 · 科瑞原包装",
-      "source_name": "飞淘网",
-      "source_url": "https://m.ftxia.com/item.htm?id=bRjr8RnhGkqVY0bNHb",
+      "approval_number": "",
+      "drug_id": "DRUG106",
+      "drug_name": "口服补液盐散（Ⅲ）",
+      "manufacturer": "西安安健药业有限公司",
+      "strength": "5.125g×6袋",
+      "image": "assets/drug-images/DRUG106.webp",
+      "note": "药盒图 · 亮健好药网 · 博叶 5.125g×6袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/738876.html",
+      "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "",
+      "drug_id": "DRUG112",
+      "drug_name": "炉甘石洗剂",
+      "manufacturer": "山东鲁西药业有限公司",
+      "strength": "100ml",
+      "image": "assets/drug-images/DRUG112.webp",
+      "note": "药盒图 · 苏宁大药房 · 瑞林炉甘石洗剂 100ml",
+      "source_name": "苏宁大药房",
+      "source_url": "https://www.suning.com/itemcanshu/0070683954/000000012401155108.html",
       "verified_at": "2026-12-06",
       "verified": true
     }

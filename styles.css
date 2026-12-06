@@ -1746,6 +1746,29 @@ a.primary {
   font-weight: 800;
 }
 
+.choice-photo {
+  position: relative;
+}
+
+.thumb-photo-tag {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: rgb(19 121 92 / 88%);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.thumb-photo-tag.local {
+  background: rgb(38 96 160 / 88%);
+}
+
 .choice-main {
   min-width: 0;
   flex: 1;

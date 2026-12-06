@@ -31,6 +31,20 @@ function safeName(approval) {
     .replace(/[^A-Z0-9_-]/g, "");
 }
 
+function imageKey(item) {
+  const approval = normalizeApproval(item && item.approval_number);
+  if (approval) return "A:" + approval;
+  const id = String((item && item.drug_id) || "").trim();
+  return id ? "I:" + id : "";
+}
+
+function imageFilename(record) {
+  return (
+    safeName(record.approval_number) ||
+    String(record.drug_id || "").replace(/[^A-Z0-9_-]/gi, "")
+  );
+}
+
 function readJson(file, fallback) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -62,8 +76,8 @@ const current = readJson(MANIFEST, {
   records: []
 });
 const manifest = Array.isArray(current.records) ? current.records : [];
-const existingByApproval = new Map(
-  manifest.map((item) => [normalizeApproval(item.approval_number), item])
+const existingByKey = new Map(
+  manifest.map((item) => [imageKey(item), item]).filter(([key]) => key)
 );
 
 if (has("check")) {
@@ -71,11 +85,15 @@ if (has("check")) {
   for (const item of manifest) {
     const image = path.join(ROOT, item.image || "");
     if (!item.image || !fs.existsSync(image)) {
-      console.error("MISSING_IMAGE", item.approval_number, item.image);
+      console.error("MISSING_IMAGE", item.approval_number || item.drug_id, item.image);
       bad += 1;
     }
-    if (!byApproval.has(normalizeApproval(item.approval_number))) {
-      console.error("MISSING_DRUG", item.approval_number);
+    const approval = normalizeApproval(item.approval_number);
+    const exists = approval
+      ? byApproval.has(approval)
+      : byId.has(String(item.drug_id || ""));
+    if (!exists) {
+      console.error("MISSING_DRUG", item.approval_number || item.drug_id);
       bad += 1;
     }
   }
@@ -86,7 +104,7 @@ if (has("check")) {
 const sourceDir = arg("dir");
 if (!sourceDir) {
   console.error(
-    "用法: node scripts/import-drug-images.mjs --dir <图片目录> [--source 药师实拍/授权图] [--confirm] [--dry-run] [--ffmpeg ffmpeg]"
+    "用法: node scripts/import-drug-images.mjs --dir <图片目录> [--source 药师实拍/授权图] [--source-map <逐图来源.json>] [--confirm] [--dry-run] [--ffmpeg ffmpeg]"
   );
   process.exit(1);
 }
@@ -107,6 +125,8 @@ if (!files.length) {
 const ffmpeg = arg("ffmpeg", "ffmpeg");
 const source = arg("source", "药师实拍/授权图");
 const sourceUrl = arg("source-url", "");
+const sourceMapFile = arg("source-map", "");
+const sourceMap = sourceMapFile ? readJson(sourceMapFile, {}) : {};
 const dryRun = has("dry-run");
 const confirm = has("confirm");
 const added = [];
@@ -125,20 +145,24 @@ for (const file of files) {
     continue;
   }
 
-  const name = safeName(record.approval_number);
+  const name = imageFilename(record);
   if (!name) {
-    skipped.push(`${file}（批准文号为空）`);
+    skipped.push(`${file}（批准文号和药品ID都为空）`);
     continue;
   }
-  const previous = existingByApproval.get(
-    normalizeApproval(record.approval_number)
-  );
+  const previous = existingByKey.get(imageKey(record));
   if (previous && previous.verified && !confirm) {
     skipped.push(`${file}（已有已核对图，未加 --confirm 不覆盖）`);
     continue;
   }
   const src = path.join(sourceDir, file);
   const out = path.join(IMAGE_DIR, `${name}.webp`);
+  const meta =
+    (sourceMap && typeof sourceMap === "object" && sourceMap[file]) || {};
+  const itemSource = String(meta.source_name || source);
+  const itemSourceUrl =
+    String(meta.source_url || sourceUrl || (previous && previous.source_url) || "");
+  const itemNote = String(meta.note || `药盒图 · ${itemSource}`);
   if (!dryRun) {
     const result = spawnSync(
       ffmpeg,
@@ -173,9 +197,9 @@ for (const file of files) {
     manufacturer: record.manufacturer,
     strength: record.strength,
     image: `assets/drug-images/${name}.webp`,
-    note: `药盒图 · ${source}`,
-    source_name: source,
-    source_url: sourceUrl || (previous && previous.source_url) || "",
+    note: itemNote,
+    source_name: itemSource,
+    source_url: itemSourceUrl,
     verified_at: today(),
     verified: confirm
   });
@@ -183,15 +207,18 @@ for (const file of files) {
 
 if (!dryRun) {
   const merged = new Map(
-    manifest.map((item) => [normalizeApproval(item.approval_number), item])
+    manifest.map((item) => [imageKey(item), item]).filter(([key]) => key)
   );
   for (const item of added) {
-    merged.set(normalizeApproval(item.approval_number), item);
+    merged.set(imageKey(item), item);
   }
   current.version = 2;
   current.updated_at = today();
   current.records = Array.from(merged.values()).sort((a, b) =>
-    String(a.approval_number).localeCompare(String(b.approval_number), "zh-CN")
+    String(a.approval_number || a.drug_id || "").localeCompare(
+      String(b.approval_number || b.drug_id || ""),
+      "zh-CN"
+    )
   );
   fs.writeFileSync(MANIFEST, JSON.stringify(current, null, 2) + "\n", "utf8");
 }
