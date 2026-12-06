@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from pypinyin import lazy_pinyin
+
 BASE = Path(__file__).resolve().parent.parent
 ROOT = Path(r"D:\tmp-cpm-ddi-kg")
 OUT = BASE / "data"
@@ -13,6 +15,30 @@ TODAY = "2026-12-06"
 SOURCE_URL = "https://github.com/jdjzq/CPM-DDI-KG"
 SOURCE_NAME = "CPM-DDI-KG 公开说明书数据集"
 SOURCE_VERSION = "v1.0 · 说明书字段摘录"
+
+CATEGORY_DEFS = [
+    {"id": "pain", "name": "退烧止痛", "icon": "thermometer",
+     "words": ["发热", "退热", "解热", "镇痛", "疼痛", "头痛", "牙痛", "痛经", "关节痛", "肌肉痛", "神经痛"]},
+    {"id": "cold", "name": "感冒咳嗽", "icon": "wind",
+     "words": ["感冒", "流感", "咳嗽", "咳痰", "鼻塞", "流涕", "打喷嚏", "咽痛", "咽喉肿痛"]},
+    {"id": "gut", "name": "肠胃消化", "icon": "stomach",
+     "words": ["胃酸", "反酸", "胃痛", "胃胀", "消化不良", "腹泻", "便秘", "恶心", "呕吐", "肠道", "腹胀", "食欲不振"]},
+    {"id": "allergy", "name": "过敏皮肤", "icon": "flower",
+     "words": ["过敏", "荨麻疹", "瘙痒", "皮炎", "湿疹", "抗组胺"]},
+    {"id": "eye_ear", "name": "眼耳鼻", "icon": "eye",
+     "words": ["结膜炎", "角膜炎", "干眼", "眼疲劳", "鼻炎", "鼻窦炎", "中耳炎", "耳道", "滴眼", "滴耳", "滴鼻"]},
+    {"id": "infection", "name": "抗感染", "icon": "shield",
+     "words": ["感染", "细菌", "抗菌", "抗生素", "真菌", "病毒"]},
+    {"id": "chronic", "name": "慢病管理", "icon": "clock",
+     "words": ["高血压", "糖尿病", "高血糖", "高血脂", "冠心病", "心绞痛", "心律失常", "心力衰竭", "脑梗"]},
+    {"id": "women_child", "name": "妇儿用药", "icon": "user",
+     "words": ["妇科", "月经", "阴道", "痛经", "儿童", "小儿", "婴幼儿", "儿科"]},
+    {"id": "nutrition", "name": "维生素营养", "icon": "flower",
+     "words": ["维生素", "补钙", "缺钙", "缺铁", "补铁", "补锌", "叶酸", "营养不良"]},
+    {"id": "external", "name": "外用止痛", "icon": "pill",
+     "words": ["外用", "跌打", "扭伤", "止痛膏", "贴膏", "搽剂", "气雾剂"]},
+]
+
 
 FORM_WORDS = [
     ("肠溶胶囊", "肠溶胶囊"), ("肠溶片", "肠溶片"), ("缓释胶囊", "缓释胶囊"),
@@ -101,6 +127,61 @@ def drug_id(approval, name, spec):
 
 def shard_for(did):
     return hashlib.sha1(did.encode("utf-8")).hexdigest()[:2]
+
+
+def pinyin_fields(*values):
+    text = " ".join(clean(v, 200) for v in values if clean(v, 200))
+    if not text:
+        return "", ""
+    pieces = lazy_pinyin(text, errors="ignore")
+    cleaned = [re.sub(r"[^a-z0-9]", "", p.lower()) for p in pieces]
+    cleaned = [p for p in cleaned if p]
+    return "".join(cleaned), "".join(p[0] for p in cleaned)
+
+
+def categories_for(name, indications, form):
+    haystack = " ".join([clean(name, 160), clean(indications, 1200), clean(form, 40)])
+    matched = []
+    for item in CATEGORY_DEFS:
+        if any(word in haystack for word in item["words"]):
+            matched.append(item["id"])
+        if len(matched) >= 3:
+            break
+    return matched
+
+
+def index_item(record):
+    name = clean(record.get("drug_name"), 120)
+    brands = clean(record.get("brand_names"), 200)
+    pinyin, initials = pinyin_fields(name)
+    brand_pinyin, brand_initials = pinyin_fields(brands)
+    item = {
+        "drug_id": record.get("drug_id", ""),
+        "drug_name": name,
+        "brand_names": brands,
+        "active_ingredient": record.get("active_ingredient", ""),
+        "dosage_form": record.get("dosage_form", ""),
+        "strength": record.get("strength", ""),
+        "manufacturer": record.get("manufacturer", ""),
+        "approval_number": record.get("approval_number", ""),
+        "otc_status": record.get("otc_status", ""),
+        "product_type": record.get("product_type", "drug"),
+        "approval_number_type": record.get("approval_number_type", "国药准字"),
+        "detail_shard": record.get("detail_shard", ""),
+        "status": record.get("status", "approved"),
+        "demo": bool(record.get("demo", False)),
+        "pinyin": pinyin,
+        "pinyin_initials": initials,
+        "brand_pinyin": brand_pinyin,
+        "brand_initials": brand_initials,
+        "categories": categories_for(
+            name,
+            record.get("indications_plain", ""),
+            record.get("dosage_form", ""),
+        ),
+    }
+    return item
+
 
 
 def base_record():
@@ -222,25 +303,23 @@ def main():
             seen_approval.add(approval)
             dataset.append(rec)
 
-    # 索引只保留检索和结果列表需要的字段，详情按分片懒加载。
-    index_fields = [
-        "drug_id", "drug_name", "brand_names", "active_ingredient",
-        "dosage_form", "strength", "manufacturer", "approval_number",
-        "otc_status", "product_type", "approval_number_type", "detail_shard",
-        "status", "demo",
-    ]
+    # 索引保留检索、筛选和分类需要的字段；详情仍按分片懒加载。
     index_records = []
     for r in curated_records:
-        item = {k: r.get(k, "") for k in index_fields}
-        item["status"] = r.get("status", "approved")
-        item["demo"] = bool(r.get("demo", False))
+        item = index_item(r)
         item["detail_shard"] = ""
         index_records.append(item)
     for r in dataset:
-        index_records.append({k: r.get(k, "") for k in index_fields})
+        index_records.append(index_item(r))
+
+    category_counts = {item["id"]: 0 for item in CATEGORY_DEFS}
+    for item in index_records:
+        for category in item.get("categories", []):
+            if category in category_counts:
+                category_counts[category] += 1
 
     index = {
-        "version": 2,
+        "version": 3,
         "updated_at": TODAY,
         "approved_count": len(index_records),
         "pending_count": 0,
@@ -249,6 +328,16 @@ def main():
             "url": SOURCE_URL,
             "license": "CC-BY-4.0",
         },
+        "categories": [
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "icon": item["icon"],
+                "count": category_counts[item["id"]],
+            }
+            for item in CATEGORY_DEFS
+            if category_counts[item["id"]] > 0
+        ],
         "records": index_records,
     }
     (OUT / "drugs-index.json").write_text(

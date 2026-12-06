@@ -3,7 +3,7 @@
 
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   var CDN_ROOT =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.13.0/";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.14.0/";
   var DATA_URL = IS_LOCAL
     ? "./data/drugs-index.json.gz"
     : CDN_ROOT + "data/drugs-index.json.gz";
@@ -17,13 +17,16 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.13.0";
+  var VERSION = "v1.14.0";
+  var STORAGE_CABINET = "medguide_cabinet_v1";
+  var STORAGE_PLANS = "medguide_plans_v1";
 
   var state = {
     data: null,
     supplements: null,
     loading: true,
     error: "",
+    notice: "",
     view: "home",
     mode: "drug",
     productFilter: "all",
@@ -42,8 +45,18 @@
     detailLoading: false,
     detailLoadingName: "",
     detailError: "",
-    detailToken: 0
+    detailToken: 0,
+    planCount: 0,
+    planTimesDraft: [],
+    cabinet: readJsonStore(STORAGE_CABINET, []),
+    plans: readJsonStore(STORAGE_PLANS, {})
   };
+
+  if (!Array.isArray(state.cabinet)) state.cabinet = [];
+  state.cabinet = state.cabinet.filter(function (item) {
+    return item && item.record && recordId(item.record);
+  });
+  if (!state.plans || typeof state.plans !== "object") state.plans = {};
 
   var ICONS = {
     search:
@@ -90,6 +103,12 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg>',
     user:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>',
+    eye:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12s3.2-5 9-5 9 5 9 5-3.2 5-9 5-9-5-9-5Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>',
+    heart:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.8a5.2 5.2 0 0 0-7.4 0L12 7.2l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 22l8.8-8.8a5.2 5.2 0 0 0 0-7.4Z"></path></svg>',
+    clipboard:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V3h6v1"></path><path d="M9 10h6"></path><path d="M9 14h6"></path><path d="M9 18h4"></path></svg>',
     chevronRight:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>'
   };
@@ -656,6 +675,105 @@
       .toLowerCase();
   }
 
+  function readJsonStore(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      var value = JSON.parse(raw);
+      return value == null ? fallback : value;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function writeJsonStore(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function saveCabinet() {
+    writeJsonStore(STORAGE_CABINET, state.cabinet);
+  }
+
+  function savePlans() {
+    writeJsonStore(STORAGE_PLANS, state.plans);
+  }
+
+  function dateKey(date) {
+    var d = date || new Date();
+    return (
+      d.getFullYear() +
+      "-" +
+      String(d.getMonth() + 1).padStart(2, "0") +
+      "-" +
+      String(d.getDate()).padStart(2, "0")
+    );
+  }
+
+  function isInCabinet(id) {
+    return state.cabinet.some(function (item) {
+      return item && item.record && recordId(item.record) === id;
+    });
+  }
+
+  function cabinetRecord(id) {
+    var item = state.cabinet.filter(function (entry) {
+      return entry && entry.record && recordId(entry.record) === id;
+    })[0];
+    return item ? item.record : null;
+  }
+
+  function activePlans() {
+    var today = dateKey();
+    return Object.keys(state.plans)
+      .map(function (id) {
+        return state.plans[id];
+      })
+      .filter(function (plan) {
+        if (!plan || !plan.start) return false;
+        var start = new Date(plan.start + "T00:00:00");
+        var now = new Date(today + "T00:00:00");
+        var days = Number(plan.days) || 0;
+        if (start > now) return false;
+        if (days > 0) {
+          var end = new Date(start.getTime());
+          end.setDate(end.getDate() + days - 1);
+          if (end < now) return false;
+        }
+        return true;
+      });
+  }
+
+  function planFor(id) {
+    return state.plans[id] || null;
+  }
+
+  function planTaken(plan) {
+    var today = dateKey();
+    return (plan && plan.taken && plan.taken[today]) || [];
+  }
+
+  function defaultPlanTimes(record) {
+    var text = String((record && record.how_to_take_label) || "");
+    var match = text.match(/(?:一日|每日|每天|一天)\s*([1-4一二三四])\s*次/);
+    var count = 3;
+    if (match) {
+      var map = { 一: 1, 二: 2, 三: 3, 四: 4 };
+      count = map[match[1]] || Number(match[1]) || 3;
+    }
+    var presets = {
+      1: ["08:00"],
+      2: ["08:00", "20:00"],
+      3: ["08:00", "12:00", "18:00"],
+      4: ["08:00", "12:00", "17:00", "21:00"]
+    };
+    return presets[count] || presets[3];
+  }
+
   function normalizeApproval(value) {
     return String(value || "")
       .replace(/[\s\u3000]+/g, "")
@@ -939,6 +1057,12 @@
     return approvedRecords().concat(approvedSupplements());
   }
 
+  function findRecordById(id) {
+    return allRecords().filter(function (record) {
+      return recordId(record) === id;
+    })[0] || null;
+  }
+
   function stripDosageWords(value) {
     return normalize(value)
       .replace(/(国药准字|批准文号)[a-z0-9]+/g, "")
@@ -963,13 +1087,33 @@
       .filter(Boolean);
     var ingredient = normalize(record.active_ingredient);
     var ingredientCore = stripDosageWords(record.active_ingredient);
+    var pinyin = normalize(record.pinyin);
+    var initials = normalize(record.pinyin_initials);
+    var brandPinyin = normalize(record.brand_pinyin);
+    var brandInitials = normalize(record.brand_initials);
 
     if (!q) return 0;
     if (normalizeApproval(record.approval_number) === normalizeApproval(query)) {
       return 100;
     }
     if (name === q) return 100;
+    if (pinyin && pinyin === q) return 94;
+    if (initials && initials === q) return 92;
     if (brands.indexOf(q) !== -1) return 95;
+    if (
+      q.length >= 3 &&
+      ((pinyin && pinyin.indexOf(q) === 0) ||
+        (brandPinyin && brandPinyin.indexOf(q) === 0))
+    ) {
+      return 82;
+    }
+    if (
+      q.length >= 2 &&
+      ((initials && initials.indexOf(q) === 0) ||
+        (brandInitials && brandInitials.indexOf(q) === 0))
+    ) {
+      return 80;
+    }
     if (q.length === 1 && name.indexOf(q) === 0) return 70;
     if (
       qCore.length === 1 &&
@@ -1437,9 +1581,18 @@
       "<strong>用药说明</strong>" +
       "<span>公开说明书整理 · 长辈版</span>" +
       "</div>" +
+      '<div class="topbar-actions">' +
+      '<button class="cabinet-link" type="button" data-action="cabinet" aria-label="打开我的药箱">' +
+      icon("book") +
+      "药箱" +
+      (state.cabinet.length
+        ? '<span class="cabinet-count">' + state.cabinet.length + "</span>"
+        : "") +
+      "</button>" +
       '<div class="trust-badge">' +
       icon("shield") +
       "公开说明书</div>" +
+      "</div>" +
       "</header>"
     );
   }
@@ -1452,6 +1605,127 @@
       '<span class="version">' +
       VERSION +
       " · GitHub Pages</span></p>"
+    );
+  }
+
+  function categoryGridHtml() {
+    var categories =
+      (state.data && Array.isArray(state.data.categories) && state.data.categories) ||
+      [];
+    if (!categories.length) return "";
+    var items = categories
+      .map(function (item) {
+        return (
+          '<button class="category-card" type="button" data-action="category" data-category="' +
+          escapeHtml(item.id) +
+          '">' +
+          '<span class="category-icon">' +
+          icon(item.icon || "pill") +
+          "</span>" +
+          "<strong>" +
+          escapeHtml(item.name) +
+          "</strong>" +
+          "<span>" +
+          item.count +
+          " 条</span>" +
+          "</button>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="section-block category-block">' +
+      '<div class="section-head"><div><p class="eyebrow">按用途找</p><h2>从常见问题进药库</h2></div><span>不是诊断</span></div>' +
+      '<p class="section-lead">按说明书里的用途粗分，只帮您缩小范围；同一种药可能出现在多类里，具体是否适合还要看人和病情。</p>' +
+      '<div class="category-grid">' +
+      items +
+      "</div></section>"
+    );
+  }
+
+  function cabinetHomeHtml() {
+    if (!state.cabinet.length) return "";
+    var preview = state.cabinet
+      .slice(0, 3)
+      .map(function (item) {
+        var record = item.record || {};
+        return (
+          '<button class="cabinet-pill" type="button" data-action="cabinet-open" data-id="' +
+          escapeHtml(recordId(record)) +
+          '">' +
+          escapeHtml(recordName(record) || "未命名") +
+          "</button>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="family-strip cabinet-strip">' +
+      '<div class="family-strip-head"><span class="family-strip-icon">' +
+      icon("book") +
+      '</span><div><strong>我的药箱 · ' +
+      state.cabinet.length +
+      " 种</strong><span>只存在这台设备，不上传</span></div></div>" +
+      '<div class="family-pills">' +
+      preview +
+      '<button class="family-more" type="button" data-action="cabinet">查看全部 →</button>' +
+      "</div></section>"
+    );
+  }
+
+  function planHomeHtml() {
+    var plans = activePlans();
+    if (!plans.length) return "";
+    var today = dateKey();
+    var rows = plans
+      .map(function (plan) {
+        var taken = planTaken(plan);
+        var times = plan.times || [];
+        var doses = times
+          .map(function (time) {
+            var isTaken = taken.indexOf(time) !== -1;
+            return (
+              '<button class="dose-chip' +
+              (isTaken ? " is-taken" : "") +
+              '" type="button" data-action="take-dose" data-id="' +
+              escapeHtml(plan.id) +
+              '" data-time="' +
+              escapeHtml(time) +
+              '" aria-pressed="' +
+              (isTaken ? "true" : "false") +
+              '">' +
+              icon(isTaken ? "check" : "clock") +
+              time +
+              "</button>"
+            );
+          })
+          .join("");
+        return (
+          '<div class="today-plan-row">' +
+          '<button class="today-plan-name" type="button" data-action="plan-open" data-id="' +
+          escapeHtml(plan.id) +
+          '">' +
+          escapeHtml(plan.name) +
+          "</button>" +
+          '<div class="dose-row">' +
+          doses +
+          "</div>" +
+          '<span class="today-plan-progress">' +
+          taken.length +
+          "/" +
+          times.length +
+          " 已吃</span></div>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="family-strip plan-strip">' +
+      '<div class="family-strip-head"><span class="family-strip-icon plan">' +
+      icon("clock") +
+      '</span><div><strong>今日用药</strong><span>' +
+      today +
+      " · 点一下打卡，不代替医嘱</span></div></div>" +
+      '<div class="today-plan-list">' +
+      rows +
+      "</div></section>"
     );
   }
 
@@ -1498,10 +1772,10 @@
       .join("");
 
     var drugPanel =
-      '<label class="search-label" for="drug-name">输入药名、保健食品名或品牌</label>' +
+      '<label class="search-label" for="drug-name">输入药名、品牌、拼音或批准文号</label>' +
       '<div class="search-shell">' +
       icon("search") +
-      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、维生素C…" value="' +
+      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、amoxilin…" value="' +
       escapeHtml(state.query) +
       '" />' +
       '<button class="search-btn" type="submit">查</button>' +
@@ -1689,6 +1963,9 @@
       (state.mode === "symptom" ? symptomPanel : drugPanel) +
       "</form>" +
       "</section>" +
+      planHomeHtml() +
+      cabinetHomeHtml() +
+      categoryGridHtml() +
       '<section class="section-block">' +
       '<div class="section-head"><div><p class="eyebrow">快速入口</p><h2>常见不舒服</h2></div><span>点一下就能问</span></div>' +
       '<div class="symptom-grid">' +
@@ -1892,6 +2169,39 @@
     );
   }
 
+  function detailToolsHtml(record) {
+    var id = recordId(record);
+    var isSupplement = recordType(record) === "supplement";
+    return (
+      '<div class="tools">' +
+      '<button id="speak-btn" class="tool" type="button" data-action="speak" aria-pressed="false">' +
+      icon("speaker") +
+      "朗读</button>" +
+      '<button class="tool" type="button" data-action="large" aria-pressed="' +
+      (state.large ? "true" : "false") +
+      '">' +
+      icon("type") +
+      (state.large ? "关闭大字" : "大字") +
+      "</button>" +
+      '<button class="tool red" type="button" data-action="handoff">' +
+      icon("pharmacist") +
+      "找药师</button>" +
+      '<button class="tool" type="button" data-action="save-cabinet">' +
+      icon("book") +
+      (isInCabinet(id) ? "已在药箱" : "存药箱") +
+      "</button>" +
+      (isSupplement
+        ? ""
+        : '<button class="tool" type="button" data-action="plan">' +
+          icon("clock") +
+          "用药计划</button>") +
+      '<button class="tool" type="button" data-action="card">' +
+      icon("clipboard") +
+      "用药卡</button>" +
+      "</div>"
+    );
+  }
+
   function resultHtml(payload) {
     if (recordType(payload.record) === "supplement") {
       return supplementResultHtml(payload);
@@ -1952,20 +2262,7 @@
       typeBadgeHtml(payload.record) +
       "</div>" +
       "</section>" +
-      '<div class="tools">' +
-      '<button id="speak-btn" class="tool" type="button" data-action="speak" aria-pressed="false">' +
-      icon("speaker") +
-      "朗读</button>" +
-      '<button class="tool" type="button" data-action="large" aria-pressed="' +
-      (state.large ? "true" : "false") +
-      '">' +
-      icon("type") +
-      (state.large ? "关闭大字" : "大字") +
-      "</button>" +
-      '<button class="tool red" type="button" data-action="handoff">' +
-      icon("pharmacist") +
-      "找药师</button>" +
-      "</div>" +
+      detailToolsHtml(payload.record) +
       '<p id="speech-status" class="status-line" aria-live="polite"></p>' +
       (labelOnly
         ? '<div class="safety-note"><strong>只复述说明书</strong>下面内容只来自公开说明书，不能替代医生或药师的个体化判断。</div>'
@@ -2060,20 +2357,7 @@
       typeBadgeHtml(payload.record) +
       "</div>" +
       "</section>" +
-      '<div class="tools">' +
-      '<button id="speak-btn" class="tool" type="button" data-action="speak" aria-pressed="false">' +
-      icon("speaker") +
-      "朗读</button>" +
-      '<button class="tool" type="button" data-action="large" aria-pressed="' +
-      (state.large ? "true" : "false") +
-      '">' +
-      icon("type") +
-      (state.large ? "关闭大字" : "大字") +
-      "</button>" +
-      '<button class="tool red" type="button" data-action="handoff">' +
-      icon("pharmacist") +
-      "找药师</button>" +
-      "</div>" +
+      detailToolsHtml(payload.record) +
       '<p id="speech-status" class="status-line" aria-live="polite"></p>' +
       (labelOnly
         ? '<div class="safety-note"><strong>只复述标签</strong>下面内容只来自公开标签，不能替代医生或药师的个体化判断。</div>'
@@ -2286,6 +2570,263 @@
     );
   }
 
+  function cabinetHtml() {
+    if (!state.cabinet.length) {
+      return (
+        '<section class="empty-state"><div class="empty-icon">' +
+        icon("book") +
+        "</div><h2>药箱还是空的</h2><p>在药品详情里点“放进药箱”，下次就能从这里直接打开。药箱只存在这台设备，不会上传。</p>" +
+        '<div class="actions"><button class="primary" type="button" data-action="back">回首页找药</button></div></section>'
+      );
+    }
+    var items = state.cabinet
+      .slice()
+      .reverse()
+      .map(function (item) {
+        var record = item.record || {};
+        var id = recordId(record);
+        var saved = String(item.saved_at || "").slice(0, 10);
+        return (
+          '<li><div class="cabinet-row">' +
+          '<button class="cabinet-main" type="button" data-action="cabinet-open" data-id="' +
+          escapeHtml(id) +
+          '">' +
+          '<span class="cabinet-top">' +
+          typeBadgeHtml(record) +
+          '<span class="cabinet-date">' +
+          escapeHtml(saved) +
+          "</span></span>" +
+          "<strong>" +
+          escapeHtml(recordName(record) || "未命名") +
+          "</strong><span>" +
+          escapeHtml(record.manufacturer || "厂家未注明") +
+          " · " +
+          escapeHtml(record.strength || "规格未注明") +
+          "</span></button>" +
+          '<button class="cabinet-remove" type="button" data-action="cabinet-remove" data-id="' +
+          escapeHtml(id) +
+          '" aria-label="从药箱移除">移除</button>' +
+          "</div></li>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button><span>我的药箱</span></div>" +
+      '<section class="sheet cabinet-sheet"><h2>我的药箱</h2>' +
+      '<p class="lead">共 ' +
+      state.cabinet.length +
+      " 种。只存在这台设备，换设备或清理浏览器数据后会消失。</p>" +
+      '<ul class="cabinet-list">' +
+      items +
+      "</ul>" +
+      '<p class="form-note">药箱只做收藏，不代替医生或药师的用药判断；打开后仍要看完整说明书。</p>' +
+      "</section>"
+    );
+  }
+
+  function categoryHtml(payload) {
+    var category = payload.category || {};
+    var matches = payload.matches || [];
+    var total = typeof payload.total === "number" ? payload.total : matches.length;
+    var items = matches
+      .map(function (record) {
+        return (
+          '<li><button class="choice-btn" type="button" data-action="select" data-id="' +
+          escapeHtml(recordId(record)) +
+          '">' +
+          packageThumbHtml(record) +
+          '<span class="choice-main"><span class="choice-top">' +
+          typeBadgeHtml(record) +
+          "</span><strong>" +
+          escapeHtml(recordName(record)) +
+          "</strong><span>" +
+          escapeHtml(record.manufacturer || "厂家未注明") +
+          " · " +
+          escapeHtml(record.strength || "规格未注明") +
+          " · " +
+          escapeHtml(record.dosage_form || "剂型未注明") +
+          "</span></span>" +
+          '<span class="choice-arrow" aria-hidden="true">→</span></button></li>'
+        );
+      })
+      .join("");
+    return (
+      '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button><span>按用途找药</span></div>" +
+      '<section class="sheet category-sheet"><h2>' +
+      escapeHtml(category.name || "分类药库") +
+      "</h2><p class=\"lead\">按说明书用途粗分，共 " +
+      total +
+      " 条" +
+      (total > matches.length ? "，显示前 " + matches.length + " 条" : "") +
+      "。这不是诊断，同一种药可能同时出现在其他分类里。</p>" +
+      '<ul class="choice-list">' +
+      items +
+      "</ul>" +
+      '<p class="form-note">如果症状持续、加重，或您是孕妇、儿童、老人、正在吃其他药，先问医生或药师。</p>' +
+      '<button class="link-back" type="button" data-action="back">返回</button></section>'
+    );
+  }
+
+  function planHtml(payload) {
+    var record = payload.record || {};
+    var id = recordId(record);
+    var existing = planFor(id);
+    var defaultTimes = existing ? existing.times : defaultPlanTimes(record);
+    var count = Math.min(4, Math.max(1, Number(state.planCount) || defaultTimes.length || 3));
+    var draft =
+      state.planTimesDraft && state.planTimesDraft.length
+        ? state.planTimesDraft
+        : defaultTimes;
+    var times = draft.slice(0, 4);
+    var slots = "";
+    for (var i = 0; i < count; i += 1) {
+      slots +=
+        '<label class="plan-time-label"><span>' +
+        (i + 1) +
+        '</span><input class="plan-time" type="time" data-plan-slot="' +
+        i +
+        '" value="' +
+        escapeHtml(times[i] || "") +
+        '" /></label>';
+    }
+    var countOptions = [1, 2, 3, 4]
+      .map(function (n) {
+        return (
+          '<option value="' +
+          n +
+          '"' +
+          (n === count ? " selected" : "") +
+          ">一天 " +
+          n +
+          " 次</option>"
+        );
+      })
+      .join("");
+    var dayOptions = [
+      [3, "先设 3 天"],
+      [7, "7 天"],
+      [30, "30 天"],
+      [0, "长期（手动停）"]
+    ]
+      .map(function (item) {
+        return (
+          '<option value="' +
+          item[0] +
+          '"' +
+          ((existing ? Number(existing.days) : 3) === item[0] ? " selected" : "") +
+          ">" +
+          item[1] +
+          "</option>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button><span>用药计划</span></div>" +
+      '<section class="sheet plan-sheet"><h2>给这盒药设个时间</h2>' +
+      '<p class="lead">' +
+      escapeHtml(recordName(record)) +
+      " · " +
+      escapeHtml(record.strength || "规格未注明") +
+      "</p>" +
+      '<div class="safety-note"><strong>先按说明书或医嘱</strong>这里只帮您记时间，不替您决定吃几次、吃多少。次数和间隔以说明书或医生、药师的话为准。</div>' +
+      '<div class="plan-form"><label class="field-label" for="plan-count">一天几次</label><select id="plan-count" class="plan-select">' +
+      countOptions +
+      '</select><p class="field-label">大概几点吃</p><div class="plan-times">' +
+      slots +
+      '</div><label class="field-label" for="plan-days">先记多久</label><select id="plan-days" class="plan-select">' +
+      dayOptions +
+      "</select>" +
+      '<div class="actions"><button class="primary" type="button" data-action="save-plan">保存到今日用药</button>' +
+      (existing
+        ? '<button class="secondary" type="button" data-action="remove-plan" data-id="' +
+          escapeHtml(id) +
+          '">移出计划</button>'
+        : "") +
+      "</div></div>" +
+      '<p class="form-note">计划只存在这台设备；页面打开时能看到今日清单，不会替您发提醒或联系家人。</p></section>'
+    );
+  }
+
+  function cardClip(text, limit) {
+    var value = String(text || "").replace(/\s+/g, " ").trim();
+    if (value.length <= limit) return value;
+    var cut = value.slice(0, limit);
+    var pos = Math.max(
+      cut.lastIndexOf("。"),
+      cut.lastIndexOf("；"),
+      cut.lastIndexOf(";"),
+      cut.lastIndexOf("，")
+    );
+    if (pos > limit * 0.55) cut = cut.slice(0, pos + 1);
+    return cut.replace(/[，；;。\s]+$/, "") + "……";
+  }
+
+  function cardHtml(payload) {
+    var record = payload.record || {};
+    var isSupplement = recordType(record) === "supplement";
+    var view = isSupplement ? buildSupplementResult(record) : buildResult(record);
+    var sections = view.sections || [];
+    var pick = function (titles) {
+      return sections
+        .filter(function (item) {
+          return titles.indexOf(item.title) !== -1;
+        })
+        .map(function (item) {
+          return item.content;
+        })
+        .join(" ");
+    };
+    var take = isSupplement
+      ? pick(["怎么吃"])
+      : pick(["怎么吃", "什么时候吃"]);
+    var warnings = isSupplement
+      ? pick(["不适宜人群", "注意事项"])
+      : pick(["哪些人要先问医生", "可能的不舒服", "什么情况马上就医"]);
+    take = cardClip(take, 220);
+    warnings = cardClip(warnings, 260);
+    var text =
+      recordName(record) +
+      " 用药卡\n" +
+      "规格：" +
+      (record.strength || "未注明") +
+      "\n" +
+      "怎么吃：" +
+      (take || "看说明书或问药师") +
+      "\n" +
+      "要注意：" +
+      (warnings || "看说明书或问药师") +
+      "\n" +
+      "来源：" +
+      (view.source && view.source.name ? view.source.name : "公开说明书") +
+      "\n本卡只复述公开说明书，不能代替医生或药师。";
+    return (
+      '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button><span>用药卡</span></div>" +
+      '<section class="med-card" id="med-card"><p class="card-kicker">用药卡 · 给家人看</p><h2>' +
+      escapeHtml(recordName(record)) +
+      "</h2><p class=\"card-meta\">" +
+      escapeHtml(record.manufacturer || "厂家未注明") +
+      " · " +
+      escapeHtml(record.strength || "规格未注明") +
+      "</p><div class=\"card-line\"><strong>怎么吃</strong><p>" +
+      escapeHtml(take || "看说明书或问药师") +
+      "</p></div><div class=\"card-line\"><strong>要注意</strong><p>" +
+      escapeHtml(warnings || "看说明书或问药师") +
+      "</p></div><p class=\"card-foot\">只复述公开说明书，不能代替医生或药师；急症请立即就医或拨打 120。</p></section>" +
+      '<div class="card-actions"><button class="primary" type="button" data-action="print-card">打印 / 存 PDF</button><button class="secondary" type="button" data-action="copy-card">复制文字</button></div>' +
+      '<textarea id="card-copy-text" class="copy-source" aria-hidden="true">' +
+      escapeHtml(text) +
+      "</textarea>"
+    );
+  }
+
   function viewHtml() {
     if (state.loading) {
       return (
@@ -2303,6 +2844,14 @@
     switch (state.view) {
       case "selection":
         return selectionHtml(state.payload || {});
+      case "category":
+        return categoryHtml(state.payload || {});
+      case "cabinet":
+        return cabinetHtml();
+      case "plan":
+        return planHtml(state.payload || {});
+      case "card":
+        return cardHtml(state.payload || {});
       case "detail_error":
         return detailErrorHtml(state.payload || {});
       case "safety":
@@ -2615,6 +3164,28 @@
     if (target.id === "drug-name") state.query = target.value;
     if (target.id === "question") state.question = target.value;
     if (target.id === "symptom-text") state.symptom = target.value;
+    if (target.classList && target.classList.contains("plan-time")) {
+      var slot = Number(target.getAttribute("data-plan-slot"));
+      state.planTimesDraft[slot] = target.value;
+    }
+  }
+
+  function handleAppChange(event) {
+    var target = event.target;
+    if (!target || target.id !== "plan-count") return;
+    var current = Array.prototype.slice
+      .call(document.querySelectorAll(".plan-time"))
+      .map(function (input) {
+        return input.value;
+      });
+    var nextCount = Number(target.value) || 1;
+    var fallback = defaultPlanTimes((state.payload && state.payload.record) || {});
+    state.planCount = nextCount;
+    state.planTimesDraft = current.slice(0, nextCount);
+    for (var i = state.planTimesDraft.length; i < nextCount; i += 1) {
+      state.planTimesDraft.push(fallback[i] || "08:00");
+    }
+    render();
   }
 
   function handleAppClick(event) {
@@ -2687,6 +3258,160 @@
     var action = target.getAttribute("data-action");
     if (action === "retry") {
       loadData();
+    } else if (action === "cabinet") {
+      setView("cabinet", null);
+    } else if (action === "cabinet-open") {
+      var cabinetId = target.getAttribute("data-id");
+      var savedRecord =
+        cabinetRecord(cabinetId) || findRecordById(cabinetId) || null;
+      if (savedRecord) {
+        openRecord(savedRecord, "");
+      }
+    } else if (action === "cabinet-remove") {
+      var removeId = target.getAttribute("data-id");
+      state.cabinet = state.cabinet.filter(function (item) {
+        return !item.record || recordId(item.record) !== removeId;
+      });
+      saveCabinet();
+      render();
+    } else if (action === "save-cabinet") {
+      var cabinetRecordItem = state.payload && state.payload.record;
+      if (cabinetRecordItem && !isInCabinet(recordId(cabinetRecordItem))) {
+        state.cabinet.push({
+          record: cabinetRecordItem,
+          saved_at: new Date().toISOString()
+        });
+        saveCabinet();
+        render();
+      }
+    } else if (action === "category") {
+      var categoryId = target.getAttribute("data-category");
+      var category = ((state.data && state.data.categories) || []).filter(
+        function (item) {
+          return item.id === categoryId;
+        }
+      )[0];
+      if (category) {
+        var categoryMatches = approvedRecords().filter(function (record) {
+          return (record.categories || []).indexOf(categoryId) !== -1;
+        });
+        setView("category", {
+          category: category,
+          total: categoryMatches.length,
+          matches: categoryMatches.slice(0, 50)
+        });
+      }
+    } else if (action === "plan") {
+      var planRecord = state.payload && state.payload.record;
+      if (planRecord) {
+        var existingPlan = planFor(recordId(planRecord));
+        state.planCount = existingPlan
+          ? existingPlan.times.length
+          : defaultPlanTimes(planRecord).length;
+        state.planTimesDraft = existingPlan
+          ? existingPlan.times.slice()
+          : defaultPlanTimes(planRecord);
+        setView("plan", { record: planRecord });
+      }
+    } else if (action === "plan-open") {
+      var planId = target.getAttribute("data-id");
+      var savedPlan = state.plans[planId];
+      if (savedPlan) {
+        var planRecordForView =
+          savedPlan.record || findRecordById(planId) || {
+            drug_id: planId,
+            drug_name: savedPlan.name,
+            strength: savedPlan.strength || "",
+            product_type: "drug"
+          };
+        state.planCount = savedPlan.times.length;
+        state.planTimesDraft = savedPlan.times.slice();
+        setView("plan", { record: planRecordForView });
+      }
+    } else if (action === "take-dose") {
+      var doseId = target.getAttribute("data-id");
+      var doseTime = target.getAttribute("data-time");
+      var plan = state.plans[doseId];
+      if (plan && doseTime) {
+        var day = dateKey();
+        plan.taken = plan.taken || {};
+        var taken = plan.taken[day] || [];
+        if (taken.indexOf(doseTime) === -1) {
+          taken.push(doseTime);
+        } else {
+          taken = taken.filter(function (item) {
+            return item !== doseTime;
+          });
+        }
+        plan.taken[day] = taken;
+        savePlans();
+        render();
+      }
+    } else if (action === "save-plan") {
+      var planRecordToSave = state.payload && state.payload.record;
+      if (planRecordToSave) {
+        var slots = Array.prototype.slice
+          .call(document.querySelectorAll(".plan-time"))
+          .map(function (input) {
+            return String(input.value || "").trim();
+          })
+          .filter(Boolean);
+        var dayCount = Number(
+          (document.getElementById("plan-days") || {}).value || 3
+        );
+        if (!slots.length) {
+          window.alert("请至少填一个服药时间。");
+          return;
+        }
+        var idToSave = recordId(planRecordToSave);
+        var oldPlan = state.plans[idToSave] || {};
+        state.plans[idToSave] = {
+          id: idToSave,
+          name: recordName(planRecordToSave),
+          strength: planRecordToSave.strength || "",
+          times: slots,
+          days: dayCount,
+          start: oldPlan.start || dateKey(),
+          taken: oldPlan.taken || {},
+          record: planRecordToSave
+        };
+        savePlans();
+        state.planCount = slots.length;
+        state.planTimesDraft = slots;
+        setView("home", null);
+      }
+    } else if (action === "remove-plan") {
+      var planRemoveId = target.getAttribute("data-id");
+      if (planRemoveId && state.plans[planRemoveId]) {
+        delete state.plans[planRemoveId];
+        savePlans();
+        setView("home", null);
+      }
+    } else if (action === "card") {
+      if (state.payload && state.payload.record) {
+        setView("card", { record: state.payload.record });
+      }
+    } else if (action === "print-card") {
+      window.print();
+    } else if (action === "copy-card") {
+      var copySource = document.getElementById("card-copy-text");
+      if (copySource) {
+        var copyText = copySource.value;
+        var done = function () {
+          target.textContent = "已复制";
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(copyText).then(done, function () {
+            copySource.select();
+            document.execCommand("copy");
+            done();
+          });
+        } else {
+          copySource.select();
+          document.execCommand("copy");
+          done();
+        }
+      }
     } else if (action === "back") {
       goBack();
     } else if (action === "symptom-reset") {
@@ -2763,6 +3488,7 @@
     if (!app) return;
     app.onclick = handleAppClick;
     app.oninput = handleAppInput;
+    app.onchange = handleAppChange;
   }
 
   document.addEventListener(
