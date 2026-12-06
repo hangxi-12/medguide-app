@@ -1,10 +1,13 @@
-const CACHE_NAME = "medguide-pages-v11";
+const CACHE_NAME = "medguide-pages-v26";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=13",
-  "./app.js?v=13",
-  "./assets/xiaohei-home.png",
+  "./styles.css?v=21",
+  "./app.js?v=24",
+  "./assets/xiaohei-hero-cut.webp",
+  "./assets/xiaohei-check-child2.webp",
+  "./assets/xiaohei-triage-child.webp",
+  "./assets/xiaohei-stop-child.webp",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -77,6 +80,7 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
 
 
 

@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f1e8",
-  "theme_color": "#24533a",
+  "background_color": "#f7fbfd",
+  "theme_color": "#1f6f96",
   "lang": "zh-CN",
   "orientation": "portrait",
   "categories": ["medical", "health"],
@@ -31,3 +31,4 @@
     }
   ]
 }
+

@@ -3,7 +3,7 @@
 
   var DATA_URL = "./data/drugs.json";
   var CACHE_KEY = "medguide_public_data_v1";
-  var VERSION = "v1.6";
+  var VERSION = "v1.10.2";
 
   var state = {
     data: null,
@@ -1057,7 +1057,7 @@
       : "";
 
     var drugPanel =
-      '<label class="search-label" for="drug-name">查药名</label>' +
+      '<label class="search-label" for="drug-name">输入药名或品牌</label>' +
       '<div class="search-shell">' +
       icon("search") +
       '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="布洛芬、芬必得、国药准字…" value="' +
@@ -1175,11 +1175,11 @@
     var heroSub =
       state.mode === "symptom"
         ? "说说哪里不舒服、多久了，先看有没有危险信号，再给护理和用药方向。"
-        : "输入药名或品牌名，查已审核说明书。查不到不猜，高风险先转人工。";
+        : "知道药名就查药，不知道就说症状。两条路都先核对，再看已审核说明。";
 
     return (
       '<section class="hero">' +
-      '<img class="hero-art" src="./assets/xiaohei-home.png" alt="" aria-hidden="true" />' +
+      '<div class="hero-copy">' +
       '<p class="hero-kicker">先判断风险，再讲清楚</p>' +
       "<h1>" +
       heroTitle +
@@ -1189,7 +1189,9 @@
       "</p>" +
       '<div class="hero-stats"><span><strong>' +
       count +
-      "</strong> 条已审核</span><span>药师审核后展示</span><span>免费云端版</span></div>" +
+      "</strong> 条已审核</span><span>只读药师审核内容</span></div>" +
+      "</div>" +
+      '<div class="hero-stage"><img class="hero-art" src="./assets/xiaohei-hero-cut.webp" alt="" aria-hidden="true" /></div>' +
       "</section>" +
       '<section class="search-card">' +
       '<div class="mode-switch" role="tablist" aria-label="查询方式">' +
@@ -1208,6 +1210,11 @@
       icon("thermometer") +
       "说症状</button>" +
       "</div>" +
+      '<p class="mode-hint">' +
+      (state.mode === "symptom"
+        ? "不知道药名：说症状、人群和时长，先看危险信号。"
+        : "知道药名或品牌：先选对药盒，再看已审核说明。") +
+      "</p>" +
       '<form id="search-form" novalidate>' +
       (state.mode === "symptom" ? symptomPanel : drugPanel) +
       "</form>" +
@@ -1218,29 +1225,35 @@
       symptomTiles +
       "</div>" +
       "</section>" +
-      '<section class="status-card">' +
-      '<div class="status-card-head"><strong>药库状态</strong><span>只展示已审核记录</span></div>' +
-      '<div class="status-stats"><div><span class="count">' +
+      '<section class="section-block scene-block process-block">' +
+      '<div class="section-head"><div><p class="eyebrow">怎么用</p><h2>两个入口，一个出口</h2></div><span>先判断，再用药</span></div>' +
+      '<p class="section-lead">知道药名走 A，不知道走 B；拿不准或高风险，都先停下问人。</p>' +
+      '<div class="info-grid scene-grid">' +
+      '<article class="info-card scene-card">' +
+      '<img class="scene-art" src="./assets/xiaohei-check-child2.webp" alt="小孩小黑站在小凳上拿放大镜比对三个药盒" />' +
+      '<div class="scene-copy"><span class="scene-kicker">入口 A · 知道药名</span><strong>查药名 → 对药盒 → 看说明</strong><p>先选对品牌、厂家和规格，再看药师审过的说明。</p></div>' +
+      "</article>" +
+      '<article class="info-card scene-card">' +
+      '<img class="scene-art" src="./assets/xiaohei-triage-child.webp" alt="小孩小黑举着分诊卡走在三岔路口" />' +
+      '<div class="scene-copy"><span class="scene-kicker">入口 B · 不知道药名</span><strong>说症状 → 分轻重 → 给方向</strong><p>说清症状、人群和时长，先看有没有危险信号。</p></div>' +
+      "</article>" +
+      '<article class="info-card scene-card scene-card-exit">' +
+      '<img class="scene-art" src="./assets/xiaohei-stop-child.webp" alt="小孩小黑举停止牌站在药瓶前" />' +
+      '<div class="scene-copy"><span class="scene-kicker">共同出口 · 高风险</span><strong>先停下 → 问药师或就医</strong><p>急症、孕妇、儿童、<span class="nowrap">加量减量</span>，不要自己加量或换药。</p></div>' +
+      "</article>" +
+      "</div>" +
+      "</section>" +
+      '<section class="library-strip">' +
+      '<div class="library-main"><span class="library-dot" aria-hidden="true"></span><strong>药库 ' +
       count +
-      '</span><span class="count-label">条已审核</span></div><div class="pending-pill">' +
+      ' 条已审核</strong><span>只展示药师审核记录 · ' +
       (pending > 0 ? pending + " 条待审核" : "暂无待审核") +
-      "</div></div>" +
-      '<p class="count-note">' +
+      "</span></div>" +
+      '<p class="library-note">' +
       (pending > 0
         ? "另有 " + pending + " 条待审核，未展示。"
         : "查不到时，请拍清楚药盒正面或咨询药师。") +
       "</p>" +
-      "</section>" +
-      '<section class="info-grid">' +
-      '<div class="info-card"><div class="info-icon">' +
-      icon("shield") +
-      "</div><div><strong>只查已审核</strong><p>未批准、驳回或过期的记录不会出现在这里。</p></div></div>" +
-      '<div class="info-card"><div class="info-icon">' +
-      icon("clock") +
-      "</div><div><strong>症状先分诊</strong><p>先看有没有危险信号，再给护理和用药方向。</p></div></div>" +
-      '<div class="info-card"><div class="info-icon">' +
-      icon("alert") +
-      "</div><div><strong>高风险先停下</strong><p>急症、孕妇、儿童、加量减量先转人工或就医。</p></div></div>" +
       "</section>" +
       '<div class="safety-note"><strong>安全边界</strong>本应用只复述已审核说明书，症状分诊不是诊断，也不开处方。紧急情况请立即就医或拨打 120。</div>'
     );
@@ -1709,6 +1722,7 @@
     stopSpeaking(false);
     var app = document.getElementById("app");
     if (!app) return;
+    app.className = "app view-" + state.view;
     app.innerHTML = headerHtml() + statusHtml() + viewHtml() + footerHtml();
     bindEvents();
   }
@@ -2188,3 +2202,4 @@
   history.replaceState({ view: "home", payload: null }, "");
   loadData();
 })();
+
