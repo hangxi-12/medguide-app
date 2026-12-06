@@ -22,7 +22,7 @@
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.9";
+  var VERSION = "v1.16.10";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1231,7 +1231,7 @@
         escapeHtml(src) +
         '" alt="' +
         escapeHtml(recordName(record)) +
-        '包装图" loading="lazy" />' +
+        '包装图" loading="eager" />' +
         (tag
           ? '<span class="thumb-photo-tag' +
             (local ? " local" : "") +
