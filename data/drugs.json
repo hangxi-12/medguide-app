@@ -34,7 +34,9 @@
       "adverse_reactions_label": "常见胃部不适、恶心、腹痛；可能出现胃肠道出血、过敏反应、耳鸣、头晕；长期使用需医生随访。",
       "label_revision_date": "2025-02-05",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG102",
@@ -65,7 +67,9 @@
       "adverse_reactions_label": "少数人出现恶心、腹痛、腹泻、便秘、胃烧灼感、头痛、头晕、耳鸣、皮疹；少数出现胃肠道溃疡及出血、转氨酶升高、下肢水肿。",
       "label_revision_date": "2025-10-01",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG103",
@@ -96,7 +100,9 @@
       "adverse_reactions_label": "偶见皮疹、瘙痒、荨麻疹、药热、白细胞减少；长期大量使用可致肝肾功能异常；过量可致严重肝损伤。",
       "label_revision_date": "2020-12-30",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG104",
@@ -127,7 +133,9 @@
       "adverse_reactions_label": "常见乏力、头痛、嗜睡、口干、恶心、胃炎、皮疹；罕见脱发、血管性水肿、肝功能异常、心动过速、心悸、惊厥。",
       "label_revision_date": "2025-08-19",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG105",
@@ -158,7 +166,9 @@
       "adverse_reactions_label": "偶见便秘、大便干结；少数出现皮疹。",
       "label_revision_date": "",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG106",
@@ -189,7 +199,9 @@
       "adverse_reactions_label": "开始服用时可能出现轻度恶心、呕吐，可分次少量服用；过量可致水过多。",
       "label_revision_date": "2025-08-25",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG107",
@@ -220,7 +232,9 @@
       "adverse_reactions_label": "常见便秘、稀便、口干、食欲缺乏；大剂量可致软便、腹泻、呕吐。",
       "label_revision_date": "",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG108",
@@ -251,7 +265,9 @@
       "adverse_reactions_label": "常见头痛、腹痛、恶心、腹泻、便秘、皮疹；长期使用可能低镁、骨折、肠道感染。",
       "label_revision_date": "2019-08-22",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG109",
@@ -282,7 +298,9 @@
       "adverse_reactions_label": "有时轻度头晕、乏力、恶心、上腹不适、口干、食欲缺乏、皮疹，多可自行恢复。",
       "label_revision_date": "",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG110",
@@ -313,7 +331,9 @@
       "adverse_reactions_label": "偶见皮疹、恶心、胃部不适、食欲缺乏、腹痛、腹泻；罕见血管性水肿、荨麻疹等过敏反应。",
       "label_revision_date": "2020-12-01",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG111",
@@ -344,7 +364,9 @@
       "adverse_reactions_label": "局部皮疹、发红、刺痛、瘙痒、水疱；少见全身过敏反应。",
       "label_revision_date": "2016-07-28",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG112",
@@ -375,7 +397,9 @@
       "adverse_reactions_label": "少见用药部位皮疹、瘙痒、红肿、烧灼感。",
       "label_revision_date": "",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG113",
@@ -406,7 +430,9 @@
       "adverse_reactions_label": "偶见局部刺激症状和过敏反应。",
       "label_revision_date": "2026-08-27",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG114",
@@ -437,7 +463,9 @@
       "adverse_reactions_label": "可能出现眼部瘙痒、多泪、烧灼感、刺痛、结膜充血、视物模糊，一般停药后消失。",
       "label_revision_date": "2026-10-22",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     },
     {
       "drug_id": "DRUG115",
@@ -468,7 +496,9 @@
       "adverse_reactions_label": "常见腹胀、腹痛、恶心、腹泻；过量可致电解质紊乱。",
       "label_revision_date": "2025-05-21",
       "review_level": "public_label",
-      "demo": false
+      "demo": false,
+      "product_type": "drug",
+      "approval_number_type": "国药准字"
     }
   ]
 }
