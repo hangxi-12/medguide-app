@@ -17,7 +17,7 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.14.0";
+  var VERSION = "v1.15.0";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
 
@@ -109,6 +109,8 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.8a5.2 5.2 0 0 0-7.4 0L12 7.2l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 22l8.8-8.8a5.2 5.2 0 0 0 0-7.4Z"></path></svg>',
     clipboard:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V3h6v1"></path><path d="M9 10h6"></path><path d="M9 14h6"></path><path d="M9 18h4"></path></svg>',
+    printer:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4"></path><rect x="4" y="8" width="16" height="7" rx="2"></rect><path d="M7 15v5h10v-5"></path><path d="M17 11h.01"></path></svg>',
     chevronRight:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>'
   };
@@ -755,6 +757,92 @@
   function planTaken(plan) {
     var today = dateKey();
     return (plan && plan.taken && plan.taken[today]) || [];
+  }
+
+  function parseDateKey(value) {
+    var text = String(value || "").trim();
+    var match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+    var date = new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3])
+    );
+    if (
+      date.getFullYear() !== Number(match[1]) ||
+      date.getMonth() !== Number(match[2]) - 1 ||
+      date.getDate() !== Number(match[3])
+    ) {
+      return null;
+    }
+    return date;
+  }
+
+  function addDays(date, amount) {
+    var next = new Date(date.getTime());
+    next.setDate(next.getDate() + Number(amount || 0));
+    return next;
+  }
+
+  function diffDays(from, to) {
+    var a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    var b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+    return Math.round((b.getTime() - a.getTime()) / 86400000);
+  }
+
+  function planEndDate(plan) {
+    var start = parseDateKey(plan && plan.start);
+    var days = Number(plan && plan.days) || 0;
+    if (!start || days <= 0) return null;
+    return addDays(start, days - 1);
+  }
+
+  function planCoversDate(plan, day) {
+    var start = parseDateKey(plan && plan.start);
+    if (!start) return false;
+    var target = parseDateKey(day);
+    if (!target || target < start) return false;
+    var end = planEndDate(plan);
+    return !end || target <= end;
+  }
+
+  function expiryInfo(item) {
+    var value = String((item && item.expiry) || "").trim();
+    if (!value) {
+      return { tone: "empty", text: "未填有效期", days: null };
+    }
+    var expiry = parseDateKey(value);
+    if (!expiry) {
+      return { tone: "empty", text: "有效期格式有误", days: null };
+    }
+    var today = parseDateKey(dateKey());
+    var days = diffDays(today, expiry);
+    if (days < 0) {
+      return {
+        tone: "expired",
+        text: "已过期 " + Math.abs(days) + " 天",
+        days: days
+      };
+    }
+    if (days === 0) {
+      return { tone: "soon", text: "今天到期", days: 0 };
+    }
+    if (days <= 30) {
+      return { tone: "soon", text: "还有 " + days + " 天到期", days: days };
+    }
+    return { tone: "ok", text: "有效期至 " + value, days: days };
+  }
+
+  function expirySummary() {
+    var summary = { expired: 0, soon: 0, empty: 0, dated: 0 };
+    state.cabinet.forEach(function (item) {
+      var info = expiryInfo(item);
+      if (info.tone === "expired") summary.expired += 1;
+      else if (info.tone === "soon") summary.soon += 1;
+      else if (info.tone === "empty") summary.empty += 1;
+      else summary.dated += 1;
+    });
+    return summary;
   }
 
   function defaultPlanTimes(record) {
@@ -1644,6 +1732,19 @@
 
   function cabinetHomeHtml() {
     if (!state.cabinet.length) return "";
+    var summary = expirySummary();
+    var warning = "";
+    if (summary.expired || summary.soon) {
+      var warningParts = [];
+      if (summary.expired) warningParts.push(summary.expired + " 种已过期");
+      if (summary.soon) warningParts.push(summary.soon + " 种 30 天内到期");
+      warning =
+        '<p class="cabinet-warning' +
+        (summary.expired ? " is-danger" : "") +
+        '">药箱有 ' +
+        warningParts.join("、") +
+        "。请先核对药盒，过期药不要吃。</p>";
+    }
     var preview = state.cabinet
       .slice(0, 3)
       .map(function (item) {
@@ -1664,6 +1765,7 @@
       '</span><div><strong>我的药箱 · ' +
       state.cabinet.length +
       " 种</strong><span>只存在这台设备，不上传</span></div></div>" +
+      warning +
       '<div class="family-pills">' +
       preview +
       '<button class="family-more" type="button" data-action="cabinet">查看全部 →</button>' +
@@ -1675,6 +1777,7 @@
     var plans = activePlans();
     if (!plans.length) return "";
     var today = dateKey();
+    var exportLabel = plans.length > 1 ? "全部导出" : "导出日历";
     var rows = plans
       .map(function (plan) {
         var taken = planTaken(plan);
@@ -1722,7 +1825,10 @@
       icon("clock") +
       '</span><div><strong>今日用药</strong><span>' +
       today +
-      " · 点一下打卡，不代替医嘱</span></div></div>" +
+      " · 点一下打卡，不代替医嘱</span></div>" +
+      '<button class="strip-action" type="button" data-action="export-all-calendar">' +
+      exportLabel +
+      "</button></div>" +
       '<div class="today-plan-list">' +
       rows +
       "</div></section>"
@@ -1884,21 +1990,23 @@
       '<p class="form-note">症状分诊只帮您判断轻重和就医时机，不是诊断，也不开处方。</p>';
 
     var symptomTiles = [
-      { label: "发热", hint: "量体温 · 看精神状态", icon: "thermometer", fill: "发烧，体温大约38度，人有点没力气" },
-      { label: "咳嗽", hint: "干咳还是有痰", icon: "wind", fill: "咳嗽，有痰，喉咙有点痒" },
-      { label: "喉咙痛", hint: "吞咽 · 呼吸", icon: "throat", fill: "喉咙痛，吞口水有点疼" },
-      { label: "腹泻", hint: "补液 · 防脱水", icon: "stomach", fill: "拉肚子，大便比较稀，肚子有点胀" },
-      { label: "头痛", hint: "突发 · 神经症状", icon: "head", fill: "头痛，太阳穴胀，昨晚没睡好" },
-      { label: "过敏", hint: "皮疹 · 呼吸", icon: "flower", fill: "身上起疹子，很痒，像是过敏" }
+      { label: "发热", hint: "量体温 · 看精神状态", art: "fever", alt: "小黑夹着体温计，头顶冒热气", fill: "发烧，体温大约38度，人有点没力气" },
+      { label: "咳嗽", hint: "干咳还是有痰", art: "cough", alt: "小黑捂着纸巾咳嗽", fill: "咳嗽，有痰，喉咙有点痒" },
+      { label: "喉咙痛", hint: "吞咽 · 呼吸", art: "throat", alt: "小黑捂着喉咙，喉咙处有红色痛点", fill: "喉咙痛，吞口水有点疼" },
+      { label: "腹泻", hint: "补液 · 防脱水", art: "diarrhea", alt: "小黑坐在马桶上捂着肚子", fill: "拉肚子，大便比较稀，肚子有点胀" },
+      { label: "头痛", hint: "突发 · 神经症状", art: "headache", alt: "小黑抱着头，头顶有红色闪电", fill: "头痛，太阳穴胀，昨晚没睡好" },
+      { label: "过敏", hint: "皮疹 · 呼吸", art: "allergy", alt: "小黑身上起红点，正在挠手臂", fill: "身上起疹子，很痒，像是过敏" }
     ]
       .map(function (item) {
         return (
           '<button class="symptom-tile" type="button" data-symptom-fill="' +
           escapeHtml(item.fill) +
           '" data-mode="symptom">' +
-          '<span class="symptom-tile-icon">' +
-          icon(item.icon) +
-          "</span>" +
+          '<span class="symptom-tile-art"><img src="./assets/symptoms/' +
+          item.art +
+          '.webp" alt="' +
+          escapeHtml(item.alt) +
+          '" width="512" height="512" loading="eager" decoding="async" /></span>' +
           "<strong>" +
           item.label +
           "</strong>" +
@@ -2198,7 +2306,10 @@
       '<button class="tool" type="button" data-action="card">' +
       icon("clipboard") +
       "用药卡</button>" +
-      "</div>"
+      "</div>" +
+      '<button class="detail-print" type="button" data-action="print-detail">' +
+      icon("printer") +
+      "打印完整说明书</button>"
     );
   }
 
@@ -2579,6 +2690,20 @@
         '<div class="actions"><button class="primary" type="button" data-action="back">回首页找药</button></div></section>'
       );
     }
+    var summary = expirySummary();
+    var summaryText =
+      "共 " +
+      state.cabinet.length +
+      " 种。" +
+      (summary.expired ? "已过期 " + summary.expired + " 种。" : "") +
+      (summary.soon ? "30 天内到期 " + summary.soon + " 种。" : "") +
+      "只存在这台设备，换设备或清理浏览器数据后会消失。";
+    var warning =
+      summary.expired || summary.soon
+        ? '<p class="cabinet-warning' +
+          (summary.expired ? " is-danger" : "") +
+          '">先核对药盒上的有效期；过期药不要吃，按当地药品回收点处理。</p>'
+        : "";
     var items = state.cabinet
       .slice()
       .reverse()
@@ -2586,6 +2711,7 @@
         var record = item.record || {};
         var id = recordId(record);
         var saved = String(item.saved_at || "").slice(0, 10);
+        var info = expiryInfo(item);
         return (
           '<li><div class="cabinet-row">' +
           '<button class="cabinet-main" type="button" data-action="cabinet-open" data-id="' +
@@ -2593,8 +2719,18 @@
           '">' +
           '<span class="cabinet-top">' +
           typeBadgeHtml(record) +
-          '<span class="cabinet-date">' +
+          '<span class="cabinet-date">收藏 ' +
           escapeHtml(saved) +
+          '</span><span class="cabinet-expiry-badge' +
+          (info.tone === "expired"
+            ? " is-expired"
+            : info.tone === "soon"
+              ? " is-soon"
+              : info.tone === "ok"
+                ? " is-ok"
+                : "") +
+          '">' +
+          escapeHtml(info.text) +
           "</span></span>" +
           "<strong>" +
           escapeHtml(recordName(record) || "未命名") +
@@ -2606,6 +2742,11 @@
           '<button class="cabinet-remove" type="button" data-action="cabinet-remove" data-id="' +
           escapeHtml(id) +
           '" aria-label="从药箱移除">移除</button>' +
+          '<label class="cabinet-expiry-field"><span>有效期</span><input type="date" data-expiry-id="' +
+          escapeHtml(id) +
+          '" value="' +
+          escapeHtml(item.expiry || "") +
+          '" aria-label="填写药盒有效期" /></label>' +
           "</div></li>"
         );
       })
@@ -2615,13 +2756,14 @@
       icon("arrowLeft") +
       "返回</button><span>我的药箱</span></div>" +
       '<section class="sheet cabinet-sheet"><h2>我的药箱</h2>' +
-      '<p class="lead">共 ' +
-      state.cabinet.length +
-      " 种。只存在这台设备，换设备或清理浏览器数据后会消失。</p>" +
+      '<p class="lead">' +
+      summaryText +
+      "</p>" +
+      warning +
       '<ul class="cabinet-list">' +
       items +
       "</ul>" +
-      '<p class="form-note">药箱只做收藏，不代替医生或药师的用药判断；打开后仍要看完整说明书。</p>' +
+      '<p class="form-note">有效期请照药盒或瓶身填写，填错会误判；药箱只做收藏，不代替医生或药师的用药判断。</p>' +
       "</section>"
     );
   }
@@ -2669,6 +2811,201 @@
       '<p class="form-note">如果症状持续、加重，或您是孕妇、儿童、老人、正在吃其他药，先问医生或药师。</p>' +
       '<button class="link-back" type="button" data-action="back">返回</button></section>'
     );
+  }
+
+  function planHistoryHtml(plan) {
+    var times = plan.times || [];
+    if (!times.length) return "";
+    var todayDate = parseDateKey(dateKey());
+    var start = parseDateKey(plan.start) || todayDate;
+    var from = addDays(todayDate, -6);
+    if (start > from) from = start;
+    var end = planEndDate(plan) || todayDate;
+    if (end > todayDate) end = todayDate;
+    if (end < from) return "";
+
+    var yesterdayKey = dateKey(addDays(new Date(), -1));
+    var rows = [];
+    for (var day = new Date(from.getTime()); day <= end; day = addDays(day, 1)) {
+      var key = dateKey(day);
+      var taken = ((plan.taken && plan.taken[key]) || []).filter(function (time) {
+        return times.indexOf(time) !== -1;
+      });
+      var count = taken.length;
+      var total = times.length;
+      var tone = count >= total ? "is-full" : count > 0 ? "is-partial" : "is-empty";
+      var label =
+        key === dateKey()
+          ? "今天"
+          : key === yesterdayKey
+            ? "昨天"
+            : key.slice(5).replace("-", "/");
+      rows.push(
+        '<li class="plan-history-row ' +
+        tone +
+        '"><span class="plan-history-day">' +
+        escapeHtml(label) +
+        '</span><span class="plan-history-count">' +
+        count +
+        "/" +
+        total +
+        '</span><span class="plan-history-bar"><i style="width:' +
+        Math.round((count / total) * 100) +
+        '%"></i></span></li>'
+      );
+    }
+    if (!rows.length) return "";
+    return (
+      '<section class="plan-history"><div class="plan-history-head"><strong>最近 7 天打卡</strong><span>只记录这台设备上的点击</span></div><ul>' +
+      rows.join("") +
+      "</ul></section>"
+    );
+  }
+
+  function padIcs(value) {
+    return String(value).padStart(2, "0");
+  }
+
+  function icsDateValue(date, time) {
+    var parts = String(time || "08:00").split(":");
+    return (
+      date.getFullYear() +
+      padIcs(date.getMonth() + 1) +
+      padIcs(date.getDate()) +
+      "T" +
+      padIcs(parts[0] || 8) +
+      padIcs(parts[1] || 0) +
+      "00"
+    );
+  }
+
+  function icsEndValue(date, time) {
+    var parts = String(time || "08:00").split(":");
+    var end = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      Number(parts[0] || 8),
+      Number(parts[1] || 0) + 15,
+      0
+    );
+    return (
+      end.getFullYear() +
+      padIcs(end.getMonth() + 1) +
+      padIcs(end.getDate()) +
+      "T" +
+      padIcs(end.getHours()) +
+      padIcs(end.getMinutes()) +
+      "00"
+    );
+  }
+
+  function icsStamp() {
+    return new Date()
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+  }
+
+  function icsEscape(value) {
+    return String(value == null ? "" : value)
+      .replace(/\\/g, "\\\\")
+      .replace(/\r?\n/g, "\\n")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,");
+  }
+
+  function icsFold(line) {
+    var encoder = new TextEncoder();
+    var text = String(line || "");
+    var output = "";
+    var chunk = "";
+    var bytes = 0;
+    for (var i = 0; i < text.length; i += 1) {
+      var character = text.charAt(i);
+      var size = encoder.encode(character).length;
+      if (bytes + size > 73 && chunk) {
+        output += (output ? "\r\n " : "") + chunk;
+        chunk = character;
+        bytes = size;
+      } else {
+        chunk += character;
+        bytes += size;
+      }
+    }
+    return output + (output ? "\r\n " : "") + chunk;
+  }
+
+  function planExportWindow(plan) {
+    var today = parseDateKey(dateKey());
+    var start = parseDateKey(plan.start) || today;
+    var end = planEndDate(plan);
+    var from = start > today ? start : today;
+    if (end && end < from) return null;
+    var count = end ? diffDays(from, end) + 1 : 30;
+    count = Math.max(1, Math.min(60, count));
+    return { start: from, count: count };
+  }
+
+  function buildIcs(plans) {
+    var lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//MedGuide//Patient Label//CN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "X-WR-CALNAME:用药说明"
+    ];
+    var stamp = icsStamp();
+    var eventCount = 0;
+    (plans || []).forEach(function (plan) {
+      if (!plan || !plan.times || !plan.times.length) return;
+      var windowInfo = planExportWindow(plan);
+      if (!windowInfo) return;
+      plan.times.forEach(function (time) {
+        if (!/^\d{2}:\d{2}$/.test(String(time || ""))) return;
+        eventCount += 1;
+        var uid = String(plan.id || plan.name || "plan").replace(/[^a-z0-9-]/gi, "");
+        lines.push(
+          "BEGIN:VEVENT",
+          "UID:medguide-" + uid + "-" + String(time).replace(":", "") + "-" + dateKey(windowInfo.start) + "@hangxi-12.github.io",
+          "DTSTAMP:" + stamp,
+          "DTSTART:" + icsDateValue(windowInfo.start, time),
+          "DTEND:" + icsEndValue(windowInfo.start, time),
+          "SUMMARY:" + icsEscape("用药提醒：" + (plan.name || "未命名")),
+          "DESCRIPTION:" + icsEscape("按说明书或医嘱。此提醒只帮助记时间，不决定剂量；网页本身不发通知。"),
+          "RRULE:FREQ=DAILY;COUNT=" + windowInfo.count,
+          "BEGIN:VALARM",
+          "TRIGGER:-PT0M",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:" + icsEscape("该吃药了：" + (plan.name || "未命名")),
+          "END:VALARM",
+          "END:VEVENT"
+        );
+      });
+    });
+    if (!eventCount) return "";
+    lines.push("END:VCALENDAR");
+    return lines.map(icsFold).join("\r\n") + "\r\n";
+  }
+
+  function downloadIcs(plans, fileName) {
+    var content = buildIcs(plans);
+    if (!content) {
+      window.alert("这个计划已经结束，或还没有可导出的服药时间。");
+      return;
+    }
+    var blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+    var url = window.URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = fileName || "medguide-plan-" + dateKey() + ".ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () {
+      window.URL.revokeObjectURL(url);
+    }, 1500);
   }
 
   function planHtml(payload) {
@@ -2744,12 +3081,17 @@
       "</select>" +
       '<div class="actions"><button class="primary" type="button" data-action="save-plan">保存到今日用药</button>' +
       (existing
-        ? '<button class="secondary" type="button" data-action="remove-plan" data-id="' +
+        ? '<button class="secondary" type="button" data-action="export-calendar" data-id="' +
+          escapeHtml(id) +
+          '">导出到手机日历</button>' +
+          '<button class="secondary" type="button" data-action="remove-plan" data-id="' +
           escapeHtml(id) +
           '">移出计划</button>'
         : "") +
       "</div></div>" +
-      '<p class="form-note">计划只存在这台设备；页面打开时能看到今日清单，不会替您发提醒或联系家人。</p></section>'
+      '<p class="form-note">计划只存在这台设备；页面打开时能看到今日清单。导出 .ics 后由手机日历提醒，网页本身不会发通知。</p>' +
+      (existing ? planHistoryHtml(existing) : "") +
+      "</section>"
     );
   }
 
@@ -3172,7 +3514,21 @@
 
   function handleAppChange(event) {
     var target = event.target;
-    if (!target || target.id !== "plan-count") return;
+    if (!target) return;
+    if (target.hasAttribute("data-expiry-id")) {
+      var expiryId = target.getAttribute("data-expiry-id");
+      var expiryValue = String(target.value || "").trim();
+      var item = state.cabinet.filter(function (entry) {
+        return entry && entry.record && recordId(entry.record) === expiryId;
+      })[0];
+      if (item) {
+        item.expiry = expiryValue;
+        saveCabinet();
+        render();
+      }
+      return;
+    }
+    if (target.id !== "plan-count") return;
     var current = Array.prototype.slice
       .call(document.querySelectorAll(".plan-time"))
       .map(function (input) {
@@ -3393,6 +3749,21 @@
       }
     } else if (action === "print-card") {
       window.print();
+    } else if (action === "print-detail") {
+      window.print();
+    } else if (action === "export-calendar") {
+      var exportId = target.getAttribute("data-id");
+      var exportPlan = state.plans[exportId];
+      if (exportPlan) {
+        downloadIcs([exportPlan], "medguide-" + dateKey() + ".ics");
+      }
+    } else if (action === "export-all-calendar") {
+      var exportPlans = activePlans();
+      if (!exportPlans.length) {
+        window.alert("现在没有进行中的用药计划。");
+        return;
+      }
+      downloadIcs(exportPlans, "medguide-all-" + dateKey() + ".ics");
     } else if (action === "copy-card") {
       var copySource = document.getElementById("card-copy-text");
       if (copySource) {

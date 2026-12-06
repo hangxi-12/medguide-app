@@ -3661,6 +3661,230 @@ body {
   opacity: 0;
 }
 
+.symptom-grid .symptom-tile {
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  min-height: 96px;
+  padding: 10px 9px;
+}
+
+.symptom-tile-art {
+  display: block;
+  grid-row: 1 / span 2;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+}
+
+.symptom-tile-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.symptom-tile strong {
+  align-self: end;
+}
+
+.symptom-tile > span:last-child {
+  align-self: start;
+}
+
+.strip-action {
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--sky-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sky-deep);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cabinet-warning {
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff8e8;
+  color: #7a4d00;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.cabinet-warning.is-danger {
+  background: #fff1f0;
+  color: #a52a22;
+}
+
+.cabinet-expiry-badge {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f1f5f7;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.cabinet-expiry-badge.is-expired {
+  background: #fff1f0;
+  color: #a52a22;
+}
+
+.cabinet-expiry-badge.is-soon {
+  background: #fff7e5;
+  color: #8a5a00;
+}
+
+.cabinet-expiry-badge.is-ok {
+  background: #eaf6ef;
+  color: #1f6b45;
+}
+
+.cabinet-expiry-field {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-top: 1px solid var(--sky-line-soft);
+  background: #fbfdff;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.cabinet-expiry-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.plan-history {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sky-line-soft);
+}
+
+.plan-history-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan-history-head strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.plan-history-head span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.plan-history ul {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-history-row {
+  display: grid;
+  grid-template-columns: 44px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.plan-history-day {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.plan-history-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-history-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef3f5;
+}
+
+.plan-history-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #d9e2e7;
+}
+
+.plan-history-row.is-full .plan-history-bar i {
+  background: #2e8b57;
+}
+
+.plan-history-row.is-partial .plan-history-bar i {
+  background: #e0a12f;
+}
+
+.plan-history-row.is-empty .plan-history-bar i {
+  background: #d9e2e7;
+}
+
+.plan-sheet .actions {
+  grid-template-columns: 1fr 1fr;
+}
+
+.plan-sheet .actions .primary {
+  grid-column: 1 / -1;
+}
+
+.detail-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sky-deep);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.detail-print svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 380px) {
+  .symptom-grid .symptom-tile {
+    grid-template-columns: 58px minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .symptom-tile-art {
+    width: 58px;
+    height: 58px;
+  }
+}
+
 @media (max-width: 380px) {
   .cabinet-link {
     padding: 0 7px;
@@ -3675,6 +3899,8 @@ body {
   .topbar,
   .result-nav,
   .card-actions,
+  .tools,
+  .detail-print,
   .foot,
   .safety-note {
     display: none !important;

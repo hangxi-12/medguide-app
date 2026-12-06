@@ -1,13 +1,19 @@
-const CACHE_NAME = "medguide-pages-v44";
+const CACHE_NAME = "medguide-pages-v46";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=28",
-  "./app.js?v=41",
+  "./styles.css?v=29",
+  "./app.js?v=43",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
   "./assets/xiaohei-stop-child.webp",
+  "./assets/symptoms/fever.webp",
+  "./assets/symptoms/cough.webp",
+  "./assets/symptoms/throat.webp",
+  "./assets/symptoms/diarrhea.webp",
+  "./assets/symptoms/headache.webp",
+  "./assets/symptoms/allergy.webp",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -80,26 +86,3 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
