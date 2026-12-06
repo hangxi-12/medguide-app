@@ -4,6 +4,10 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   var CDN_ROOT =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.14.0/";
+  var DATA_MIRROR_URL = CDN_ROOT.replace(
+    "cdn.jsdelivr.net",
+    "fastly.jsdelivr.net"
+  ) + "data/drugs-index.json.gz";
   var DATA_URL = IS_LOCAL
     ? "./data/drugs-index.json.gz"
     : CDN_ROOT + "data/drugs-index.json.gz";
@@ -17,7 +21,7 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.1";
+  var VERSION = "v1.16.2";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
 
@@ -1068,12 +1072,22 @@
   }
 
   async function fetchDrugData() {
-    var urls = [DATA_URL, DATA_FALLBACK_URL];
+    var urls = IS_LOCAL
+      ? [DATA_URL, DATA_FALLBACK_URL]
+      : [DATA_URL, DATA_MIRROR_URL, DATA_FALLBACK_URL];
     var lastError = null;
     for (var i = 0; i < urls.length; i += 1) {
+      var controller =
+        typeof AbortController === "undefined" ? null : new AbortController();
+      var timer = controller
+        ? setTimeout(function () {
+            controller.abort();
+          }, 7000)
+        : null;
       try {
         var response = await fetch(urls[i] + "?v=" + Date.now(), {
-          cache: "no-store"
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined
         });
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
@@ -1092,11 +1106,12 @@
         return JSON.parse(new TextDecoder("utf-8").decode(buffer));
       } catch (error) {
         lastError = error;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
     throw lastError || new Error("药库加载失败");
   }
-
   async function loadData() {
     var cached = readCache();
     state.error = "";
@@ -3215,7 +3230,7 @@
       return (
         '<section class="empty-state"><div class="empty-icon">' +
         icon("book") +
-        "</div><h2>正在加载药库</h2><p>请稍等，正在读取已整理记录。</p></section>"
+        "</div><h2>正在加载药库</h2><p>请稍等，正在读取已整理记录；首次打开需要下载药库，之后会直接读本机缓存。</p></section>"
       );
     }
     if (state.detailLoading) {
@@ -3952,4 +3967,6 @@
   history.replaceState({ view: "home", payload: null }, "");
   loadData();
 })();
+
+
 
