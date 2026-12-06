@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v65";
+const CACHE_NAME = "medguide-pages-v66";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=42",
-  "./app.js?v=60",
+  "./app.js?v=61",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -41,7 +41,8 @@ const SHELL = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
-  "./data/drug-images.json"
+  "./data/drug-images.json",
+  "./data/curated-details.json"
 ];
 
 self.addEventListener("install", (event) => {
@@ -85,7 +86,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (/\/data\/(drugs-index(?:\.json(?:\.gz)?)|supplements\.json)$/.test(url.pathname)) {
+  if (/\/data\/(drugs-index(?:\.json(?:\.gz)?)|supplements\.json|curated-details\.json)$/.test(url.pathname)) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {

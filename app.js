@@ -21,8 +21,9 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var DRUG_IMAGES_URL = "./data/drug-images.json";
+  var CURATED_DETAILS_URL = "./data/curated-details.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.10";
+  var VERSION = "v1.16.11";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -50,6 +51,8 @@
     speechToken: 0,
     speechAudio: null,
     detailCache: {},
+    curatedDetails: {},
+    curatedDetailsPromise: null,
     detailLoading: false,
     detailLoadingName: "",
     detailError: "",
@@ -1645,12 +1648,38 @@
     );
   }
 
+  async function loadCuratedDetails() {
+    if (state.curatedDetailsPromise) return state.curatedDetailsPromise;
+    state.curatedDetailsPromise = (async function () {
+      try {
+        var response = await fetch(CURATED_DETAILS_URL, { cache: "no-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        var payload = await response.json();
+        var records = Array.isArray(payload.records) ? payload.records : [];
+        var map = {};
+        records.forEach(function (item) {
+          if (item && item.drug_id) map[item.drug_id] = item;
+        });
+        state.curatedDetails = map;
+      } catch (error) {
+        state.curatedDetails = {};
+        state.curatedDetailsPromise = null;
+      }
+      return state.curatedDetails;
+    })();
+    return state.curatedDetailsPromise;
+  }
+
   async function loadRecordDetail(record) {
     if (!record || recordType(record) === "supplement" || hasFullDrugDetail(record)) {
       return record;
     }
     var shard = String(record.detail_shard || "").trim().toLowerCase();
-    if (!/^[a-f0-9]{2}$/.test(shard)) return record;
+    if (!/^[a-f0-9]{2}$/.test(shard)) {
+      var curated = await loadCuratedDetails();
+      var curatedRecord = curated[recordId(record)];
+      return curatedRecord ? Object.assign({}, record, curatedRecord) : record;
+    }
 
     var cached = state.detailCache[shard];
     if (cached) {

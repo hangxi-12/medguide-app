@@ -347,6 +347,17 @@ def main():
     index_raw = (OUT / "drugs-index.json").read_bytes()
     (OUT / "drugs-index.json.gz").write_bytes(gzip.compress(index_raw, 6))
 
+    # 人工整理条目没有详情分片，单独打包完整说明书，前端按 drug_id 懒加载。
+    curated_payload = {
+        "version": 1,
+        "updated_at": TODAY,
+        "records": curated_records,
+    }
+    (OUT / "curated-details.json").write_text(
+        json.dumps(curated_payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
     shards = {}
     for r in dataset:
         shards.setdefault(r["detail_shard"], []).append(r)
