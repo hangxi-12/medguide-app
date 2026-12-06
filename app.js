@@ -17,7 +17,7 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.15.0";
+  var VERSION = "v1.16.0";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
 
@@ -531,6 +531,34 @@
         "大量出血或怀孕可能",
         "发热伴下腹痛",
         "疼痛进行性加重"
+      ]
+    },
+    {
+      id: "toothache",
+      title: "牙痛",
+      pattern: /牙痛|牙疼|牙齿痛|智齿/,
+      level: "low",
+      summary: "先清洁口腔、冷敷脸颊，观察有没有面部肿胀、发热或张口困难。",
+      possible: ["龋齿或牙髓炎", "智齿冠周炎", "牙龈或牙周问题"],
+      care: [
+        "温水漱口，保持口腔清洁",
+        "脸颊外侧冷敷，每次10到15分钟",
+        "暂时少吃太冷、太热和太甜的食物"
+      ],
+      meds: [
+        "成人无禁忌时，可咨询药师后用解热镇痛药",
+        "不要自行长期用抗生素，也不要把止痛药直接放在牙龈上"
+      ],
+      avoid: [
+        "不要用牙签或针挑牙龈",
+        "面部肿胀时不要热敷",
+        "不要自行用抗生素"
+      ],
+      urgent: [
+        "面部或下颌明显肿胀",
+        "发热、张口困难或吞咽困难",
+        "呼吸困难或颈部肿胀",
+        "疼痛持续加重、夜间痛醒"
       ]
     }
   ];
@@ -1977,6 +2005,12 @@
       '<button class="chip" type="button" data-symptom-fill="拉肚子，大便比较稀，肚子有点胀">腹泻</button>' +
       '<button class="chip" type="button" data-symptom-fill="头痛，太阳穴胀，昨晚没睡好">头痛</button>' +
       '<button class="chip" type="button" data-symptom-fill="身上起疹子，很痒，像是过敏">过敏</button>' +
+      '<button class="chip" type="button" data-symptom-fill="鼻塞，流清鼻涕，晚上躺下更明显">鼻塞流涕</button>' +
+      '<button class="chip" type="button" data-symptom-fill="胃痛，有点胀，饭后更明显">胃痛胃胀</button>' +
+      '<button class="chip" type="button" data-symptom-fill="头晕，站起来有点站不稳">头晕</button>' +
+      '<button class="chip" type="button" data-symptom-fill="便秘，大便干，排便费劲">便秘</button>' +
+      '<button class="chip" type="button" data-symptom-fill="痛经，下腹坠痛，今天是第一天">痛经</button>' +
+      '<button class="chip" type="button" data-symptom-fill="牙痛，咬东西时更疼，脸颊有点胀">牙痛</button>' +
       "</div>" +
       '<p class="field-label">谁不舒服</p>' +
       '<div class="seg-row" aria-label="谁不舒服">' +
@@ -1995,7 +2029,13 @@
       { label: "喉咙痛", hint: "吞咽 · 呼吸", art: "throat", alt: "小黑捂着喉咙，喉咙处有红色痛点", fill: "喉咙痛，吞口水有点疼" },
       { label: "腹泻", hint: "补液 · 防脱水", art: "diarrhea", alt: "小黑坐在马桶上捂着肚子", fill: "拉肚子，大便比较稀，肚子有点胀" },
       { label: "头痛", hint: "突发 · 神经症状", art: "headache", alt: "小黑抱着头，头顶有红色闪电", fill: "头痛，太阳穴胀，昨晚没睡好" },
-      { label: "过敏", hint: "皮疹 · 呼吸", art: "allergy", alt: "小黑身上起红点，正在挠手臂", fill: "身上起疹子，很痒，像是过敏" }
+      { label: "过敏", hint: "皮疹 · 呼吸", art: "allergy", alt: "小黑身上起红点，正在挠手臂", fill: "身上起疹子，很痒，像是过敏" },
+      { label: "鼻塞流涕", hint: "冲洗 · 看脓涕", art: "nasal", alt: "小黑拿纸巾捂住鼻子，鼻尖发红", fill: "鼻塞，流清鼻涕，晚上躺下更明显" },
+      { label: "胃痛胃胀", hint: "位置 · 看黑便", art: "stomach", alt: "小黑捂着上腹部，旁边放着热水袋", fill: "胃痛，有点胀，饭后更明显" },
+      { label: "头晕", hint: "站不稳 · 神经症状", art: "dizziness", alt: "小黑扶着额头，身体歪斜，头顶有螺旋线", fill: "头晕，站起来有点站不稳" },
+      { label: "便秘", hint: "补水 · 看腹痛", art: "constipation", alt: "小黑坐在马桶上用力，腹部旁有红色短线", fill: "便秘，大便干，排便费劲" },
+      { label: "痛经", hint: "热敷 · 看出血", art: "dysmenorrhea", alt: "小黑蜷缩着捂小腹，肚子上放热水袋", fill: "痛经，下腹坠痛，今天是第一天" },
+      { label: "牙痛", hint: "冷敷 · 看肿胀", art: "toothache", alt: "小黑捂着腮帮子，脸颊旁有红色牙齿和疼痛线", fill: "牙痛，咬东西时更疼，脸颊有点胀" }
     ]
       .map(function (item) {
         return (
