@@ -1,10 +1,11 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "./data/drugs.json";
+  var DATA_URL = "./data/drugs-index.json";
   var SUPPLEMENTS_URL = "./data/supplements.json";
-  var CACHE_KEY = "medguide_public_data_v2";
-  var VERSION = "v1.12.0";
+  var DETAILS_BASE = "./data/drug-details/";
+  var CACHE_KEY = "medguide_public_data_v3";
+  var VERSION = "v1.13.0";
 
   var state = {
     data: null,
@@ -24,7 +25,12 @@
     symptom: "",
     speaking: false,
     speechToken: 0,
-    speechAudio: null
+    speechAudio: null,
+    detailCache: {},
+    detailLoading: false,
+    detailLoadingName: "",
+    detailError: "",
+    detailToken: 0
   };
 
   var ICONS = {
@@ -721,7 +727,7 @@
           String(record.image_source || "").trim() ||
             (recordType(record) === "supplement"
               ? "包装正面 · 公开标签"
-              : "药盒正面 · 药师实拍")
+              : "药盒正面 · 实拍")
         ) +
         "</figcaption></figure>"
       );
@@ -739,7 +745,7 @@
       "<span>" +
       (isSupplement
         ? "保健食品不做药盒冒充，先看包装和蓝帽子标志"
-        : "药师上传正面图后显示，避免拿错品牌") +
+        : "有药盒实拍图时显示，避免拿错品牌") +
       "</span>" +
       "</div>"
     );
@@ -846,6 +852,7 @@
 
       state.data = data;
       state.supplements = supplements;
+      state.detailCache = {};
       state.loading = false;
       state.error = supplementError
         ? "保健食品库暂时没加载出来，先显示药品。"
@@ -967,7 +974,13 @@
         return nChars.indexOf(char) !== -1;
       }).length;
       var ratio = common / Math.min(qChars.length, nChars.length);
-      if (ratio >= 0.6) return 62;
+      if (
+        ratio >= 0.75 &&
+        nameCore.charAt(0) === qCore.charAt(0) &&
+        Math.abs(nameCore.length - qCore.length) <= 3
+      ) {
+        return 62;
+      }
     }
     return 0;
   }
@@ -996,9 +1009,126 @@
         return item.score >= 100;
       });
     }
-    return scored.map(function (item) {
-      return item.record;
+    var total = scored.length;
+    return {
+      total: total,
+      records: scored.slice(0, 50).map(function (item) {
+        return item.record;
+      })
+    };
+  }
+
+  function hasFullDrugDetail(record) {
+    return Boolean(
+      record &&
+        (String(record.indications_plain || "").trim() ||
+          String(record.how_to_take_label || "").trim())
+    );
+  }
+
+  async function loadRecordDetail(record) {
+    if (!record || recordType(record) === "supplement" || hasFullDrugDetail(record)) {
+      return record;
+    }
+    var shard = String(record.detail_shard || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{2}$/.test(shard)) return record;
+
+    var cached = state.detailCache[shard];
+    if (cached) {
+      var cachedRecord = cached.filter(function (item) {
+        return recordId(item) === recordId(record);
+      })[0];
+      return cachedRecord ? Object.assign({}, record, cachedRecord) : null;
+    }
+
+    var response = await fetch(
+      DETAILS_BASE + shard + ".json?v=" + Date.now(),
+      { cache: "no-store" }
+    );
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+    var payload = await response.json();
+    var records = Array.isArray(payload.records) ? payload.records : [];
+    state.detailCache[shard] = records;
+    var full = records.filter(function (item) {
+      return recordId(item) === recordId(record);
+    })[0];
+    return full ? Object.assign({}, record, full) : null;
+  }
+
+  function showRecordResult(record, question, safety) {
+    safety = safety || evaluateSafety(question, recordName(record));
+    if (
+      safety.status === "emergency" ||
+      safety.status === "refuse_handoff" ||
+      safety.status === "ask_clarify"
+    ) {
+      setView("safety", { safety: safety, record: record });
+      return;
+    }
+    setView("result", {
+      record: record,
+      question: question,
+      safety: safety
     });
+  }
+
+  async function openRecord(record, question, earlySafety) {
+    if (!record || state.detailLoading) return;
+    question = String(question || "");
+    if (recordType(record) === "supplement" || hasFullDrugDetail(record)) {
+      showRecordResult(record, question, earlySafety);
+      return;
+    }
+
+    state.detailLoading = true;
+    state.detailLoadingName = recordName(record);
+    state.detailError = "";
+    var token = state.detailToken + 1;
+    state.detailToken = token;
+    render();
+
+    var full = null;
+    try {
+      full = await loadRecordDetail(record);
+    } catch (error) {
+      full = null;
+    }
+    if (token !== state.detailToken) return;
+    state.detailLoading = false;
+    if (!full) {
+      setView("detail_error", { record: record, question: question });
+      return;
+    }
+    showRecordResult(full, question, earlySafety);
+  }
+
+  function detailLoadingHtml() {
+    return (
+      '<section class="empty-state"><div class="empty-icon">' +
+      icon("book") +
+      "</div><h2>正在打开说明书</h2><p>正在读取「" +
+      escapeHtml(state.detailLoadingName || "这条药品") +
+      "」的公开说明书，请稍等。</p>" +
+      '<div class="actions"><button class="secondary" type="button" data-action="cancel-detail">返回</button></div></section>'
+    );
+  }
+
+  function detailErrorHtml(payload) {
+    return (
+      '<section class="empty-state"><div class="empty-icon">' +
+      icon("alert") +
+      "</div><h2>这条说明书没打开</h2>" +
+      "<p>药名和厂家已经找到，但详情分片暂时没加载出来。可以重试；如果着急用药，请先咨询药师。</p>" +
+      (payload && payload.record
+        ? '<span class="query-chip">您查的是：' +
+          escapeHtml(recordName(payload.record)) +
+          "</span>"
+        : "") +
+      '<div class="actions"><button class="primary" type="button" data-action="retry-detail">重新加载</button>' +
+      '<button class="secondary" type="button" data-action="back">返回</button></div></section>'
+    );
   }
 
   function evaluateSafety(question, drugName) {
@@ -1029,33 +1159,55 @@
     return { status: "pass" };
   }
 
+  function usefulLabel(value) {
+    var text = String(value || "").trim();
+    if (!text || /^尚不明确[。.]?$/.test(text)) return "";
+    return text;
+  }
+
   function buildResult(record) {
     var doctorQuestions = [
-      record.contraindications_label,
-      record.cautions_label
+      usefulLabel(record.contraindications_label),
+      usefulLabel(record.cautions_label)
     ]
-      .map(function (value) {
-        return String(value || "").trim();
-      })
       .filter(Boolean)
       .join("\n");
     var timing = String(record.timing_label || "").trim();
     var howToTake = String(record.how_to_take_label || "").trim();
-    var remember =
-      timing && howToTake
-        ? "请记住：" +
-          timing.replace(/[。；;]+$/, "") +
-          "；" +
-          howToTake.replace(/[。；;]+$/, "") +
-          "。"
-        : "说明书没写，请咨询药师";
+    var doseSummary = howToTake;
+    if (doseSummary.length > 64) {
+      doseSummary = doseSummary
+        .split(/[。；;]/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .join("；");
+    }
+    if (doseSummary.length > 64) {
+      doseSummary = doseSummary.slice(0, 64) + "……";
+    }
+    var rememberParts = [];
+    if (timing && timing.indexOf("未单列") === -1) {
+      rememberParts.push(timing.replace(/[。；;]+$/, ""));
+    }
+    if (doseSummary) {
+      rememberParts.push(doseSummary.replace(/[。；;]+$/, ""));
+    }
+    var remember = rememberParts.length
+      ? "请记住：" +
+        rememberParts.join("；") +
+        "。不要自行加量、减量或停药。"
+      : "请按说明书和医嘱服用，不要自行加量、减量或停药。";
 
     var sections = [
       {
         title: "这是什么药",
-        content: String(record.dosage_form || "").trim()
-          ? recordName(record) + "（" + record.dosage_form + "）"
-          : recordName(record)
+        content:
+          (String(record.dosage_form || "").trim()
+            ? recordName(record) + "（" + record.dosage_form + "）"
+            : recordName(record)) +
+          (String(record.otc_status || "").trim()
+            ? " · " + record.otc_status
+            : "")
       },
       {
         title: "用来干嘛",
@@ -1239,7 +1391,8 @@
   function footerHtml() {
     return (
       '<p class="foot">只帮您看懂公开说明书，不能代替医生或药师。<br />' +
-      "紧急情况请立即就医或拨打 120。" +
+      "紧急情况请立即就医或拨打 120。<br />" +
+      '<span class="data-credit">药品说明书字段来自 <a href="https://github.com/jdjzq/CPM-DDI-KG" target="_blank" rel="noopener">CPM-DDI-KG</a>（CC-BY-4.0），已做字段摘录和口语化整理。</span>' +
       '<span class="version">' +
       VERSION +
       " · GitHub Pages</span></p>"
@@ -1555,11 +1708,14 @@
         );
       })
       .join("");
+    var total = typeof payload.total === "number" ? payload.total : matches.length;
     return (
       '<section class="sheet">' +
       "<h2>找到 " +
-      matches.length +
-      " 个结果</h2>" +
+      total +
+      " 个结果" +
+      (total > matches.length ? "（显示前 " + matches.length + " 个）" : "") +
+      "</h2>" +
       '<p class="lead">请看包装、厂家、规格和批准文号，选和手里最像的一个。药品和保健食品会分别标注。</p>' +
       '<ul class="choice-list">' +
       items +
@@ -2082,12 +2238,17 @@
         "</div><h2>正在加载药库</h2><p>请稍等，正在读取已整理记录。</p></section>"
       );
     }
+    if (state.detailLoading) {
+      return detailLoadingHtml();
+    }
     if (state.error && !state.data) {
       return errorHtml();
     }
     switch (state.view) {
       case "selection":
         return selectionHtml(state.payload || {});
+      case "detail_error":
+        return detailErrorHtml(state.payload || {});
       case "safety":
         return safetyHtml(state.payload || {});
       case "handoff":
@@ -2166,34 +2327,22 @@
       return;
     }
 
-    var matches = findMatches(query);
+    var found = findMatches(query);
+    var matches = found.records;
     if (matches.length === 0) {
       setView("not_found", { query: query });
       return;
     }
     if (matches.length > 1) {
-      setView("selection", { matches: matches, question: question });
+      setView("selection", {
+        matches: matches,
+        total: found.total,
+        question: question
+      });
       return;
     }
 
-    var record = matches[0];
-    var safety = evaluateSafety(question, recordName(record));
-    if (earlySafety.status === "ask_clarify") {
-      safety = earlySafety;
-    }
-    if (
-      safety.status === "emergency" ||
-      safety.status === "refuse_handoff" ||
-      safety.status === "ask_clarify"
-    ) {
-      setView("safety", { safety: safety, record: record });
-      return;
-    }
-    setView("result", {
-      record: record,
-      question: question,
-      safety: safety
-    });
+    openRecord(matches[0], question, earlySafety);
   }
 
   function handleSymptom() {
@@ -2499,21 +2648,18 @@
       })[0];
       if (record) {
         var question = (state.payload && state.payload.question) || "";
-        var safety = evaluateSafety(question, recordName(record));
-        if (
-          safety.status === "emergency" ||
-          safety.status === "refuse_handoff" ||
-          safety.status === "ask_clarify"
-        ) {
-          setView("safety", { safety: safety, record: record });
-        } else {
-          setView("result", {
-            record: record,
-            question: question,
-            safety: safety
-          });
-        }
+        openRecord(record, question);
       }
+    } else if (action === "retry-detail") {
+      var pending = state.payload || {};
+      if (pending.record) {
+        openRecord(pending.record, pending.question);
+      }
+    } else if (action === "cancel-detail") {
+      state.detailToken += 1;
+      state.detailLoading = false;
+      state.detailLoadingName = "";
+      render();
     } else if (action === "handoff") {
       setView("handoff", {
         record: state.payload && state.payload.record

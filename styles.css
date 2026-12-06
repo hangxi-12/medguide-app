@@ -573,6 +573,18 @@ button {
   color: #a3aba6;
 }
 
+.foot .data-credit {
+  display: block;
+  margin-top: 6px;
+  color: #9aa39e;
+}
+
+.foot a {
+  color: #7d8a84;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .hero-stats {
   position: relative;
   z-index: 1;
