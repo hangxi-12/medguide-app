@@ -21,7 +21,7 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.5";
+  var VERSION = "v1.16.6";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1389,6 +1389,27 @@
     };
   }
 
+  function parseDrugQueries(query) {
+    var raw = String(query || "").trim().replace(/[、,，;；+\s]+$/g, "");
+    if (!raw) return [];
+    var parts = raw
+      .split(/[、,，;；+\n]+/)
+      .map(function (item) {
+        return String(item || "").trim();
+      })
+      .filter(Boolean);
+    if (parts.length <= 1) return [raw];
+    var seen = {};
+    var unique = [];
+    parts.forEach(function (item) {
+      var key = normalize(item);
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      unique.push(item);
+    });
+    return unique;
+  }
+
   function hasFullDrugDetail(record) {
     return Boolean(
       record &&
@@ -2011,11 +2032,12 @@
       '<label class="search-label" for="drug-name">输入药名、品牌、拼音或批准文号</label>' +
       '<div class="search-shell">' +
       icon("search") +
-      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、amoxilin…" value="' +
+      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、布洛芬…" value="' +
       escapeHtml(state.query) +
       '" />' +
       '<button class="search-btn" type="submit">查</button>' +
       "</div>" +
+      '<p class="multi-hint">多种药一起查：用顿号或逗号分开，只并列说明书，不判断同服。</p>' +
       '<div class="product-filter seg-row" role="group" aria-label="查哪类产品">' +
       filterOptions +
       "</div>" +
@@ -2295,6 +2317,9 @@
     var total = typeof payload.total === "number" ? payload.total : matches.length;
     return (
       '<section class="sheet">' +
+      '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
+      icon("arrowLeft") +
+      "返回</button><span>选择具体产品</span></div>" +
       "<h2>找到 " +
       total +
       " 个结果" +
@@ -2304,6 +2329,73 @@
       '<ul class="choice-list">' +
       items +
       "</ul>" +
+      '<button class="link-back" type="button" data-action="back">返回重查</button>' +
+      "</section>"
+    );
+  }
+
+  function multiResultsHtml(payload) {
+    var groups = payload.groups || [];
+    var sections = groups
+      .map(function (group, index) {
+        var matches = group.matches || [];
+        var top = matches[0] || null;
+        var brand = top ? brandLabel(top) : "";
+        var count = typeof group.total === "number" ? group.total : matches.length;
+        var countLabel = count ? count + " 个结果" : "未找到";
+        var card = top
+          ? '<ul class="choice-list"><li><button class="choice-btn" type="button" data-action="select" data-id="' +
+            escapeHtml(recordId(top)) +
+            '">' +
+            packageThumbHtml(top) +
+            '<span class="choice-main">' +
+            '<span class="choice-top">' +
+            typeBadgeHtml(top) +
+            (brand
+              ? '<span class="choice-brand">' + escapeHtml(brand) + "</span>"
+              : "") +
+            "</span>" +
+            "<strong>" +
+            escapeHtml(recordName(top)) +
+            "</strong><span>" +
+            escapeHtml(top.manufacturer || "厂家未注明") +
+            " · " +
+            escapeHtml(top.strength || "规格未注明") +
+            " · " +
+            escapeHtml(top.dosage_form || "剂型未注明") +
+            "</span></span>" +
+            '<span class="choice-arrow" aria-hidden="true">→</span>' +
+            "</button></li></ul>"
+          : '<p class="multi-empty">没找到这个药。请核对药名、品牌或批准文号，或分开再查。</p>';
+        var more =
+          count > 1
+            ? '<button class="multi-more" type="button" data-action="multi-select" data-index="' +
+              index +
+              '">查看全部 ' +
+              count +
+              " 个厂家/规格 →</button>"
+            : "";
+        return (
+          '<section class="multi-group">' +
+          '<div class="multi-head"><strong>' +
+          escapeHtml(group.query) +
+          "</strong><span>" +
+          countLabel +
+          "</span></div>" +
+          card +
+          more +
+          "</section>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="sheet multi-sheet">' +
+      "<h2>一次查 " +
+      groups.length +
+      " 种药</h2>" +
+      '<p class="lead">下面只分别展示每种药的公开说明书，不判断药物相互作用，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>' +
+      '<div class="safety-note"><strong>多药同服先问药师</strong>正在同时吃多种药、保健品，或肝肾功能不好、容易出血，请带药盒让药师核对相互作用。</div>' +
+      sections +
       '<button class="link-back" type="button" data-action="back">返回重查</button>' +
       "</section>"
     );
@@ -3329,6 +3421,8 @@
     switch (state.view) {
       case "selection":
         return selectionHtml(state.payload || {});
+      case "multi":
+        return multiResultsHtml(state.payload || {});
       case "category":
         return categoryHtml(state.payload || {});
       case "cabinet":
@@ -3414,6 +3508,38 @@
       earlySafety.status === "refuse_handoff"
     ) {
       setView("safety", { safety: earlySafety, record: null });
+      return;
+    }
+
+    var queries = parseDrugQueries(query);
+    if (queries.length > 5) {
+      setView("clarify", {
+        message: "一次最多查 5 种药。请减少种类，或分开查。"
+      });
+      return;
+    }
+    if (queries.length > 1) {
+      var groups = queries.map(function (name) {
+        var result = findMatches(name);
+        return {
+          query: name,
+          total: result.total,
+          matches: result.records
+        };
+      });
+      var multiMatches = [];
+      groups.forEach(function (group) {
+        if (group.matches[0]) multiMatches.push(group.matches[0]);
+      });
+      if (!multiMatches.length) {
+        setView("not_found", { query: query });
+        return;
+      }
+      setView("multi", {
+        groups: groups,
+        matches: multiMatches,
+        question: question
+      });
       return;
     }
 
@@ -3960,6 +4086,19 @@
       window.setTimeout(focusSearch, 80);
     } else if (action === "symptom-handoff") {
       setView("handoff", { symptom: true });
+    } else if (action === "multi-select") {
+      var multiIndex = Number(target.getAttribute("data-index"));
+      var multiGroup =
+        state.payload &&
+        state.payload.groups &&
+        state.payload.groups[multiIndex];
+      if (multiGroup && multiGroup.matches && multiGroup.matches.length) {
+        setView("selection", {
+          matches: multiGroup.matches,
+          total: multiGroup.total,
+          question: (state.payload && state.payload.question) || ""
+        });
+      }
     } else if (action === "select") {
       var id = target.getAttribute("data-id");
       var matches = (state.payload && state.payload.matches) || [];
