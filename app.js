@@ -740,6 +740,7 @@
     }
     if (name === q) return 100;
     if (brands.indexOf(q) !== -1) return 95;
+    if (q.length === 1 && name.indexOf(q) === 0) return 70;
     if (q.length >= 2 && name.indexOf(q) !== -1) return 85;
     if (name.length >= 2 && q.indexOf(name) !== -1) return 85;
     if (qCore && nameCore && qCore === nameCore) return 80;
@@ -772,7 +773,7 @@
         return nChars.indexOf(char) !== -1;
       }).length;
       var ratio = common / Math.min(qChars.length, nChars.length);
-      if (ratio >= 0.6) return 55;
+      if (ratio >= 0.6) return 62;
     }
     return 0;
   }
