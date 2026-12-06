@@ -11,6 +11,7 @@
   var SUPPLEMENTS_URL = IS_LOCAL
     ? "./data/supplements.json"
     : CDN_ROOT + "data/supplements.json";
+  var SUPPLEMENTS_FALLBACK_URL = "./data/supplements.json";
   var DETAILS_BASE = IS_LOCAL
     ? "./data/drug-details/"
     : CDN_ROOT + "data/drug-details/";
@@ -872,17 +873,24 @@
       var supplements = emptySupplementData();
       var supplementError = false;
 
-      try {
-        var supplementResponse = await fetch(SUPPLEMENTS_URL + "?v=" + Date.now(), {
-          cache: "no-store"
-        });
-        if (supplementResponse.ok) {
-          supplements = normalizeSupplementData(await supplementResponse.json());
-        } else {
+      var supplementUrls = [SUPPLEMENTS_URL, SUPPLEMENTS_FALLBACK_URL];
+      for (var s = 0; s < supplementUrls.length; s += 1) {
+        try {
+          var supplementResponse = await fetch(
+            supplementUrls[s] + "?v=" + Date.now(),
+            { cache: "no-store" }
+          );
+          if (!supplementResponse.ok) {
+            throw new Error("HTTP " + supplementResponse.status);
+          }
+          supplements = normalizeSupplementData(
+            await supplementResponse.json()
+          );
+          supplementError = false;
+          break;
+        } catch (error) {
           supplementError = true;
         }
-      } catch (error) {
-        supplementError = true;
       }
 
       state.data = data;
