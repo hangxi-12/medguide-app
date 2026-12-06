@@ -1,11 +1,21 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "./data/drugs-index.json.gz";
+  var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+  var CDN_ROOT =
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.13.0/";
+  var DATA_URL = IS_LOCAL
+    ? "./data/drugs-index.json.gz"
+    : CDN_ROOT + "data/drugs-index.json.gz";
   var DATA_FALLBACK_URL = "./data/drugs-index.json";
-  var SUPPLEMENTS_URL = "./data/supplements.json";
-  var DETAILS_BASE = "./data/drug-details/";
-  var CACHE_KEY = "medguide_public_data_v4";
+  var SUPPLEMENTS_URL = IS_LOCAL
+    ? "./data/supplements.json"
+    : CDN_ROOT + "data/supplements.json";
+  var DETAILS_BASE = IS_LOCAL
+    ? "./data/drug-details/"
+    : CDN_ROOT + "data/drug-details/";
+  var DETAILS_FALLBACK_BASE = "./data/drug-details/";
+  var CACHE_KEY = "medguide_public_data_v5";
   var VERSION = "v1.13.0";
 
   var state = {
@@ -1066,14 +1076,27 @@
       return cachedRecord ? Object.assign({}, record, cachedRecord) : null;
     }
 
-    var response = await fetch(
+    var urls = [
       DETAILS_BASE + shard + ".json?v=" + Date.now(),
-      { cache: "no-store" }
-    );
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
+      DETAILS_FALLBACK_BASE + shard + ".json?v=" + Date.now()
+    ];
+    var payload = null;
+    var lastError = null;
+    for (var i = 0; i < urls.length; i += 1) {
+      try {
+        var response = await fetch(urls[i], { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        payload = await response.json();
+        break;
+      } catch (error) {
+        lastError = error;
+      }
     }
-    var payload = await response.json();
+    if (!payload) {
+      throw lastError || new Error("详情分片加载失败");
+    }
     var records = Array.isArray(payload.records) ? payload.records : [];
     state.detailCache[shard] = records;
     var full = records.filter(function (item) {
