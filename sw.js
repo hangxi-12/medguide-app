@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v39";
+const CACHE_NAME = "medguide-pages-v40";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=26",
-  "./app.js?v=36",
+  "./app.js?v=37",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -55,7 +55,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (/\/data\/(drugs-index|supplements)\.json$/.test(url.pathname)) {
+  if (/\/data\/(drugs-index(?:\.json(?:\.gz)?)|supplements\.json)$/.test(url.pathname)) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
@@ -80,6 +80,7 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
 
 
 

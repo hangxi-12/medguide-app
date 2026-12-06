@@ -1,10 +1,11 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "./data/drugs-index.json";
+  var DATA_URL = "./data/drugs-index.json.gz";
+  var DATA_FALLBACK_URL = "./data/drugs-index.json";
   var SUPPLEMENTS_URL = "./data/supplements.json";
   var DETAILS_BASE = "./data/drug-details/";
-  var CACHE_KEY = "medguide_public_data_v3";
+  var CACHE_KEY = "medguide_public_data_v4";
   var VERSION = "v1.13.0";
 
   var state = {
@@ -821,19 +822,43 @@
     return data;
   }
 
+  async function fetchDrugData() {
+    var urls = [DATA_URL, DATA_FALLBACK_URL];
+    var lastError = null;
+    for (var i = 0; i < urls.length; i += 1) {
+      try {
+        var response = await fetch(urls[i] + "?v=" + Date.now(), {
+          cache: "no-store"
+        });
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        var buffer = await response.arrayBuffer();
+        var bytes = new Uint8Array(buffer);
+        if (bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+          if (typeof DecompressionStream === "undefined") {
+            throw new Error("浏览器不支持 gzip");
+          }
+          var stream = new Blob([buffer])
+            .stream()
+            .pipeThrough(new DecompressionStream("gzip"));
+          return JSON.parse(await new Response(stream).text());
+        }
+        return JSON.parse(new TextDecoder("utf-8").decode(buffer));
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error("药库加载失败");
+  }
+
   async function loadData() {
     state.loading = true;
     state.error = "";
     render();
 
     try {
-      var response = await fetch(DATA_URL + "?v=" + Date.now(), {
-        cache: "no-store"
-      });
-      if (!response.ok) {
-        throw new Error("HTTP " + response.status);
-      }
-      var data = validateData(await response.json());
+      var data = validateData(await fetchDrugData());
       var supplements = emptySupplementData();
       var supplementError = false;
 

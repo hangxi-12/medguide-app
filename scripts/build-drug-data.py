@@ -255,6 +255,8 @@ def main():
         json.dumps(index, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
+    index_raw = (OUT / "drugs-index.json").read_bytes()
+    (OUT / "drugs-index.json.gz").write_bytes(gzip.compress(index_raw, 6))
 
     shards = {}
     for r in dataset:
@@ -277,6 +279,7 @@ def main():
         "index_total": len(index_records),
         "shards": len(shards),
         "index_mb": round((OUT / "drugs-index.json").stat().st_size / 1024 / 1024, 2),
+        "index_gzip_mb": round((OUT / "drugs-index.json.gz").stat().st_size / 1024 / 1024, 2),
         "details_mb": round(sum(p.stat().st_size for p in details_dir.glob("*.json")) / 1024 / 1024, 2),
         "largest_shard_kb": round(max(p.stat().st_size for p in details_dir.glob("*.json")) / 1024, 1),
     }, ensure_ascii=False, indent=2))
