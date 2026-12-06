@@ -3,7 +3,7 @@
 
   var DATA_URL = "./data/drugs.json";
   var CACHE_KEY = "medguide_public_data_v1";
-  var VERSION = "v1.5";
+  var VERSION = "v1.6";
 
   var state = {
     data: null,
@@ -18,7 +18,10 @@
     photo: "",
     query: "",
     question: "",
-    symptom: ""
+    symptom: "",
+    speaking: false,
+    speechToken: 0,
+    speechAudio: null
   };
 
   var ICONS = {
@@ -32,6 +35,8 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7l-6 6Z"></path><path d="m7.5 9.5 7 7"></path></svg>',
     speaker:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v4h3l4 3V7l-4 3H5Z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path><path d="M18.5 7a7.5 7.5 0 0 1 0 10"></path></svg>',
+    stop:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>',
     type:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"></path><path d="M12 6v13"></path><path d="M8 19h8"></path></svg>',
     pharmacist:
@@ -1447,7 +1452,7 @@
       "</div>" +
       "</section>" +
       '<div class="tools">' +
-      '<button class="tool" type="button" data-action="speak">' +
+      '<button id="speak-btn" class="tool" type="button" data-action="speak" aria-pressed="false">' +
       icon("speaker") +
       "朗读</button>" +
       '<button class="tool" type="button" data-action="large" aria-pressed="' +
@@ -1701,6 +1706,7 @@
   }
 
   function render() {
+    stopSpeaking(false);
     var app = document.getElementById("app");
     if (!app) return;
     app.innerHTML = headerHtml() + statusHtml() + viewHtml() + footerHtml();
@@ -1839,32 +1845,159 @@
     }
   }
 
-  function speakResult() {
-    var root = document.getElementById("result-root");
-    var status = document.getElementById("speech-status");
-    if (!root || !root.querySelector(".sections")) return;
+  function setSpeakButton(isSpeaking) {
+    var button = document.getElementById("speak-btn");
+    if (!button) return;
+    button.setAttribute("aria-pressed", isSpeaking ? "true" : "false");
+    button.innerHTML =
+      icon(isSpeaking ? "stop" : "speaker") +
+      (isSpeaking ? "停止朗读" : "朗读");
+  }
+
+  function stopSpeaking(announce) {
+    state.speechToken += 1;
+    state.speaking = false;
+    if (state.speechAudio) {
+      try {
+        state.speechAudio.pause();
+        state.speechAudio.currentTime = 0;
+      } catch (error) {
+        // 忽略已释放的音频对象。
+      }
+      state.speechAudio = null;
+    }
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (error) {
+        // 某些 WebView 没有 cancel，忽略即可。
+      }
+    }
+    setSpeakButton(false);
+    if (announce) {
+      var status = document.getElementById("speech-status");
+      if (status) status.textContent = "已停止朗读。";
+    }
+  }
+
+  function pickChineseVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    var voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    var preferred = ["Xiaoxiao", "晓晓", "Xiaoyi", "晓伊", "Huihui", "慧慧"];
+    var chinese = voices.filter(function (voice) {
+      return /^zh[-_]CN/i.test(voice.lang || "");
+    });
+    for (var i = 0; i < preferred.length; i += 1) {
+      for (var j = 0; j < chinese.length; j += 1) {
+        if ((chinese[j].name || "").indexOf(preferred[i]) !== -1) {
+          return chinese[j];
+        }
+      }
+    }
+    var natural = chinese.filter(function (voice) {
+      return /natural|online/i.test(voice.name || "");
+    });
+    return natural[0] || chinese[0] || null;
+  }
+
+  function speakWithBrowser(text, token) {
     if (
       !("speechSynthesis" in window) ||
       typeof window.SpeechSynthesisUtterance === "undefined"
     ) {
-      if (status) status.textContent = "当前浏览器不支持朗读，请阅读页面文字。";
+      state.speaking = false;
+      setSpeakButton(false);
+      var unsupported = document.getElementById("speech-status");
+      if (unsupported) unsupported.textContent = "当前浏览器不支持朗读，请阅读页面文字。";
       return;
     }
-    var record = state.payload && state.payload.record;
-    if (!record) return;
-    var view = buildResult(record);
-    window.speechSynthesis.cancel();
-    var utterance = new SpeechSynthesisUtterance(view.speechText);
-    utterance.lang = "zh-CN";
-    utterance.rate = 0.86;
-    utterance.onerror = function () {
+    var status = document.getElementById("speech-status");
+    var utterance = new SpeechSynthesisUtterance(text);
+    var voice = pickChineseVoice();
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang || "zh-CN";
+    } else {
+      utterance.lang = "zh-CN";
+    }
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.onerror = function (event) {
+      if (token !== state.speechToken) return;
+      if (event && (event.error === "canceled" || event.error === "interrupted")) {
+        return;
+      }
+      state.speaking = false;
+      setSpeakButton(false);
       if (status) status.textContent = "朗读暂时失败，不影响文字阅读。";
     };
     utterance.onend = function () {
+      if (token !== state.speechToken) return;
+      state.speaking = false;
+      setSpeakButton(false);
       if (status) status.textContent = "朗读结束。";
     };
-    if (status) status.textContent = "正在朗读。";
-    window.speechSynthesis.speak(utterance);
+    state.speaking = true;
+    setSpeakButton(true);
+    if (status) status.textContent = "正在朗读，点“停止朗读”可以随时停。";
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      state.speaking = false;
+      setSpeakButton(false);
+      if (status) status.textContent = "朗读暂时失败，不影响文字阅读。";
+    }
+  }
+
+  function speakResult() {
+    var root = document.getElementById("result-root");
+    var status = document.getElementById("speech-status");
+    if (!root || !root.querySelector(".sections")) return;
+    if (state.speaking) {
+      stopSpeaking(true);
+      return;
+    }
+    stopSpeaking(false);
+    var record = state.payload && state.payload.record;
+    if (!record) return;
+    var view = buildResult(record);
+    var token = state.speechToken;
+    var audioPath = String(record.speech_audio || "").trim();
+    if (audioPath) {
+      var audio = new Audio(audioPath);
+      state.speechAudio = audio;
+      state.speaking = true;
+      setSpeakButton(true);
+      if (status) status.textContent = "正在播放大肥鱼语音，点一下可以停。";
+      audio.onended = function () {
+        if (token !== state.speechToken) return;
+        state.speechAudio = null;
+        state.speaking = false;
+        setSpeakButton(false);
+        if (status) status.textContent = "朗读结束。";
+      };
+      audio.onerror = function () {
+        if (token !== state.speechToken) return;
+        state.speechAudio = null;
+        state.speaking = false;
+        setSpeakButton(false);
+        if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
+        speakWithBrowser(view.speechText, token);
+      };
+      var playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(function () {
+          if (token !== state.speechToken) return;
+          state.speechAudio = null;
+          state.speaking = false;
+          setSpeakButton(false);
+          speakWithBrowser(view.speechText, token);
+        });
+      }
+      return;
+    }
+    speakWithBrowser(view.speechText, token);
   }
 
   function handleAppInput(event) {
@@ -2038,6 +2171,10 @@
 
   window.addEventListener("online", function () {
     if (!state.data) loadData();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopSpeaking(false);
   });
 
   if ("serviceWorker" in navigator) {

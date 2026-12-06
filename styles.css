@@ -1323,6 +1323,12 @@ button {
   color: #fff;
 }
 
+#speak-btn[aria-pressed="true"] {
+  border-color: #efc9c5;
+  background: #fff5f4;
+  color: var(--red);
+}
+
 .tool.red {
   border-color: #efc9c5;
   color: var(--red);
