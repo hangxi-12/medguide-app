@@ -1,8 +1,21 @@
 {
   "version": 2,
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-07",
   "note": "真实药盒图优先；仅作识别，具体以手上包装和说明书为准。",
   "records": [
+    {
+      "approval_number": "国药准字B20021030",
+      "drug_id": "DRUG6911E97E0B",
+      "drug_name": "西瓜霜清咽含片",
+      "manufacturer": "桂林三金药业股份有限公司(国产)",
+      "strength": "1.8g*8片*2板",
+      "image": "assets/drug-images/B20021030.webp",
+      "note": "药盒图 · 亮健好药网 · 西瓜霜清咽含片 1.8g×8片×2板",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/usage/724151.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
     {
       "approval_number": "国药准字H10900089",
       "drug_id": "DRUG102",
@@ -36,10 +49,10 @@
       "manufacturer": "拜耳医药保健有限公司启东分公司",
       "strength": "10mg×6片",
       "image": "assets/drug-images/H10970410.webp",
-      "note": "药盒图 · 拜耳原包装",
-      "source_name": "淘宝逛一逛",
-      "source_url": "https://guangtao.taobao.com/topic-186506660.html",
-      "verified_at": "2026-12-06",
+      "note": "药盒图 · 亮健好药网 · 开瑞坦 10mg×6片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/5147.html",
+      "verified_at": "2026-12-07",
       "verified": true
     },
     {
@@ -49,10 +62,10 @@
       "manufacturer": "中美天津史克制药有限公司",
       "strength": "0.5g×10片",
       "image": "assets/drug-images/H12021118.webp",
-      "note": "药盒图 · 中美史克原包装",
-      "source_name": "飞淘网",
-      "source_url": "https://m.ftxia.com/item.htm?id=doRk5onInMB3PG8WhQ",
-      "verified_at": "2026-12-06",
+      "note": "药盒图 · 亮健好药网 · 必理通 0.5g×10片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/936718.html",
+      "verified_at": "2026-12-07",
       "verified": true
     },
     {
@@ -127,15 +140,11 @@
       "manufacturer": "第一三共制药(北京)有限公司",
       "strength": "0.5g*4片/盒",
       "image": "assets/drug-images/H20040091.webp",
-      "note": "药盒图 · 第一三共原包装",
-      "source_name": "小轩窗",
-      "source_url": "https://www.9ifashion.com/brand/31906/1",
-      "verified_at": "2026-12-06",
-      "verified": true,
-      "aliases": [
-        "可乐必妥",
-        "Cravit"
-      ]
+      "note": "药盒图 · 亮健好药网 · 可乐必妥 0.5g×4片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/723204.html",
+      "verified_at": "2026-12-07",
+      "verified": true
     },
     {
       "approval_number": "国药准字H22026193",
@@ -157,10 +166,10 @@
       "manufacturer": "重庆科瑞制药（集团）有限公司",
       "strength": "1%×10g",
       "image": "assets/drug-images/H50020728.webp",
-      "note": "药盒图 · 科瑞原包装",
-      "source_name": "飞淘网",
-      "source_url": "https://m.ftxia.com/item.htm?id=bRjr8RnhGkqVY0bNHb",
-      "verified_at": "2026-12-06",
+      "note": "药盒图 · 亮健好药网 · 科瑞红霉素软膏 10g",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/738778.html",
+      "verified_at": "2026-12-07",
       "verified": true
     },
     {
@@ -186,15 +195,24 @@
       "manufacturer": "阿斯利康制药有限公司",
       "strength": "47.5mg",
       "image": "assets/drug-images/J20150044.webp",
-      "note": "药盒图 · 阿斯利康原包装",
-      "source_name": "苏宁易购",
-      "source_url": "https://m.suning.com/product/0070683954/12299408455.html",
-      "verified_at": "2026-12-06",
-      "verified": true,
-      "aliases": [
-        "倍他乐克",
-        "Betaloc"
-      ]
+      "note": "药盒图 · 亮健好药网 · 倍他乐克 47.5mg×7片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/price/59552.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z10910017",
+      "drug_id": "DRUG75012C99A5",
+      "drug_name": "双黄连口服液",
+      "manufacturer": "黑龙江瑞格制药有限公司",
+      "strength": "每支装10毫升",
+      "image": "assets/drug-images/Z10910017.webp",
+      "note": "药盒图 · 亮健好药网 · 双黄连口服液 10ml×10支",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/usage/741426.html",
+      "verified_at": "2026-12-07",
+      "verified": true
     },
     {
       "approval_number": "国药准字Z20040063",
@@ -203,10 +221,88 @@
       "manufacturer": "石家庄以岭药业股份有限公司(中国/石家庄)",
       "strength": "0.35g*36粒",
       "image": "assets/drug-images/Z20040063.webp",
-      "note": "药盒图 · 以岭原包装",
-      "source_name": "心心618",
-      "source_url": "https://www.xinxin618.cn/detail/10253175",
-      "verified_at": "2026-12-06",
+      "note": "药盒图 · 亮健好药网 · 连花清瘟胶囊 0.35g×36粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/723670.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z20043472",
+      "drug_id": "DRUG8B93AAF198",
+      "drug_name": "小柴胡颗粒",
+      "manufacturer": "北京汉典制药有限公司(国产)",
+      "strength": "每袋装5g。",
+      "image": "assets/drug-images/Z20043472.webp",
+      "note": "药盒图 · 亮健好药网 · 小柴胡颗粒 5g×10袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/side-effect/769129.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z44020705",
+      "drug_id": "DRUG7070DE9846",
+      "drug_name": "三九胃泰颗粒",
+      "manufacturer": "华润三九医药股份有限公司(国产)",
+      "strength": "20g*10袋",
+      "image": "assets/drug-images/Z44020705.webp",
+      "note": "药盒图 · 亮健好药网 · 三九胃泰颗粒 20g×10袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/748569.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z45021599",
+      "drug_id": "DRUGD428904D18",
+      "drug_name": "桂林西瓜霜",
+      "manufacturer": "桂林三金药业股份有限公司(国产)",
+      "strength": "2.5g",
+      "image": "assets/drug-images/Z45021599.webp",
+      "note": "药盒图 · 亮健好药网 · 桂林西瓜霜 2.5g",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/742872.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z50020615",
+      "drug_id": "DRUG1C200E72FE",
+      "drug_name": "急支糖浆",
+      "manufacturer": "太极集团重庆涪陵制药厂有限公司(国产)",
+      "strength": "200ml",
+      "image": "assets/drug-images/Z50020615.webp",
+      "note": "药盒图 · 亮健好药网 · 急支糖浆 200ml",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/compare/478911.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z51022126",
+      "drug_id": "DRUGF1FE247783",
+      "drug_name": "藿香正气水",
+      "manufacturer": "四川依科制药有限公司(国产)",
+      "strength": "10ml*10支",
+      "image": "assets/drug-images/Z51022126.webp",
+      "note": "药盒图 · 亮健好药网 · 藿香正气水 10ml×10支",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/726662.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z53020799",
+      "drug_id": "DRUGDEE67CD238",
+      "drug_name": "云南白药胶囊",
+      "manufacturer": "云南白药集团股份有限公司(中国/云南)",
+      "strength": "0.25g*16粒",
+      "image": "assets/drug-images/Z53020799.webp",
+      "note": "药盒图 · 亮健好药网 · 云南白药胶囊 0.25g×16粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/usage/1020.html",
+      "verified_at": "2026-12-07",
       "verified": true
     },
     {
