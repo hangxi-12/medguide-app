@@ -3,7 +3,7 @@
 
   var DATA_URL = "./data/drugs.json";
   var CACHE_KEY = "medguide_public_data_v1";
-  var VERSION = "v1.4";
+  var VERSION = "v1.5";
 
   var state = {
     data: null,
@@ -640,6 +640,74 @@
     return text || "说明书没写，请咨询药师";
   }
 
+  function imageValue(record, key) {
+    var value =
+      record["image_" + key] ||
+      (record.images && record.images[key]) ||
+      "";
+    value = String(value).trim();
+    if (!value) return "";
+    if (/^https:\/\//i.test(value) || /^data:image\//i.test(value)) {
+      return value;
+    }
+    return "./" + value.replace(/^\.?\//, "");
+  }
+
+  function brandLabel(record) {
+    var names = String(record.brand_names || "")
+      .split(/[，,、/]+/)
+      .map(function (item) {
+        return item.trim();
+      })
+      .filter(Boolean);
+    return names.length ? names.join(" / ") : "";
+  }
+
+  function packagePhotoHtml(record) {
+    var src = imageValue(record, "front");
+    if (src) {
+      return (
+        '<figure class="package-photo">' +
+        '<img data-package-image="true" src="' +
+        escapeHtml(src) +
+        '" alt="' +
+        escapeHtml(record.drug_name) +
+        '药盒正面实拍图" loading="lazy" />' +
+        "<figcaption>" +
+        escapeHtml(
+          String(record.image_source || "").trim() ||
+            "药盒正面 · 药师实拍"
+        ) +
+        "</figcaption></figure>"
+      );
+    }
+    return (
+      '<div class="package-photo placeholder" role="img" aria-label="暂无药盒实拍图">' +
+      '<div class="package-placeholder-icon">' +
+      icon("pill") +
+      "</div>" +
+      "<strong>暂无药盒实拍图</strong>" +
+      "<span>药师上传正面图后显示，避免拿错品牌</span>" +
+      "</div>"
+    );
+  }
+
+  function packageThumbHtml(record) {
+    var src = imageValue(record, "front");
+    if (src) {
+      return (
+        '<span class="choice-photo">' +
+        '<img data-package-image="true" src="' +
+        escapeHtml(src) +
+        '" alt="' +
+        escapeHtml(record.drug_name) +
+        '药盒图" loading="lazy" />' +
+        "</span>"
+      );
+    }
+    return '<span class="choice-photo placeholder">' + icon("pill") + "</span>";
+  }
+
   function readCache() {
     try {
       var raw = localStorage.getItem(CACHE_KEY);
@@ -878,6 +946,7 @@
     return {
       drug: {
         name: record.drug_name,
+        brand: brandLabel(record),
         manufacturer: record.manufacturer,
         strength: record.strength,
         dosageForm: record.dosage_form
@@ -1105,6 +1174,7 @@
 
     return (
       '<section class="hero">' +
+      '<img class="hero-art" src="./assets/xiaohei-home.png" alt="" aria-hidden="true" />' +
       '<p class="hero-kicker">先判断风险，再讲清楚</p>' +
       "<h1>" +
       heroTitle +
@@ -1172,13 +1242,20 @@
   }
 
   function selectionHtml(payload) {
-    var items = (payload.matches || [])
+    var matches = payload.matches || [];
+    var items = matches
       .map(function (record) {
+        var brand = brandLabel(record);
         return (
           '<li><button class="choice-btn" type="button" data-action="select" data-id="' +
           escapeHtml(record.drug_id) +
           '">' +
-          '<span class="choice-main"><strong>' +
+          packageThumbHtml(record) +
+          '<span class="choice-main">' +
+          (brand
+            ? '<span class="choice-brand">' + escapeHtml(brand) + "</span>"
+            : "") +
+          "<strong>" +
           escapeHtml(record.drug_name) +
           "</strong><span>" +
           escapeHtml(record.manufacturer || "厂家未注明") +
@@ -1194,8 +1271,10 @@
       .join("");
     return (
       '<section class="sheet">' +
-      "<h2>找到多份相近记录</h2>" +
-      '<p class="lead">请核对药盒上的厂家、规格和剂型，再选一个。</p>' +
+      "<h2>找到 " +
+      matches.length +
+      " 个品牌或规格</h2>" +
+      '<p class="lead">请看药盒图片、厂家、规格和剂型，选和手里最像的一个。图片暂缺时，以药盒文字为准。</p>' +
       '<ul class="choice-list">' +
       items +
       "</ul>" +
@@ -1340,10 +1419,12 @@
       (state.large ? "large-text" : "") +
       '">' +
       '<section class="drug-card">' +
-      '<div class="drug-icon">' +
-      icon("pill") +
+      '<div class="drug-visual">' +
+      packagePhotoHtml(payload.record) +
       "</div>" +
+      '<div class="drug-body">' +
       '<p class="drug-meta">' +
+      (view.drug.brand ? escapeHtml(view.drug.brand) + " · " : "") +
       escapeHtml(view.drug.manufacturer || "厂家未注明") +
       " · " +
       escapeHtml(view.drug.strength || "规格未注明") +
@@ -1354,9 +1435,16 @@
       '<p class="drug-form">' +
       escapeHtml(view.drug.dosageForm || "剂型未注明") +
       "</p>" +
+      (String(payload.record.approval_number || "").trim()
+        ? '<p class="drug-approval">' +
+          escapeHtml(payload.record.approval_number) +
+          "</p>"
+        : "") +
       '<span class="verified">' +
       icon("check") +
-      "已审核</span>" +
+      "已审核" +
+      "</span>" +
+      "</div>" +
       "</section>" +
       '<div class="tools">' +
       '<button class="tool" type="button" data-action="speak">' +
@@ -1917,6 +2005,24 @@
     app.onclick = handleAppClick;
     app.oninput = handleAppInput;
   }
+
+  document.addEventListener(
+    "error",
+    function (event) {
+      var image = event.target;
+      if (
+        !image ||
+        image.tagName !== "IMG" ||
+        image.getAttribute("data-package-image") !== "true"
+      ) {
+        return;
+      }
+      image.hidden = true;
+      var wrapper = image.closest(".package-photo, .choice-photo");
+      if (wrapper) wrapper.classList.add("is-broken");
+    },
+    true
+  );
 
   window.addEventListener("popstate", function (event) {
     var next = event.state;

@@ -195,6 +195,22 @@ button {
   pointer-events: none;
 }
 
+.hero-art {
+  position: absolute;
+  z-index: 0;
+  top: 6px;
+  right: -2px;
+  width: 128px;
+  height: auto;
+  opacity: 0.96;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.hero h1 {
+  max-width: calc(100% - 112px);
+}
+
 .hero-kicker {
   position: relative;
   z-index: 1;
@@ -1088,7 +1104,7 @@ button {
 .drug-card {
   position: relative;
   overflow: hidden;
-  padding: 21px;
+  padding: 0;
   border-radius: 26px;
   background:
     radial-gradient(circle at 100% 0%, #2f7a52 0, transparent 40%),
@@ -1109,6 +1125,102 @@ button {
   pointer-events: none;
 }
 
+.drug-visual {
+  position: relative;
+  z-index: 1;
+  padding: 14px 14px 0;
+}
+
+.package-photo {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.package-photo img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.package-photo figcaption {
+  padding: 7px 10px;
+  background: #fff;
+  color: #65756b;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.package-photo.placeholder {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 18px;
+  border-style: dashed;
+  background: rgb(255 255 255 / 8%);
+  color: #d9f2e2;
+  text-align: center;
+}
+
+.package-placeholder-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+  border-radius: 13px;
+  background: rgb(255 255 255 / 12%);
+  color: #d9f2e2;
+}
+
+.package-placeholder-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+.package-photo.placeholder strong {
+  font-size: 13px;
+}
+
+.package-photo.placeholder span {
+  color: #b7cdbf;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.package-photo.is-broken {
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: rgb(255 255 255 / 8%);
+  color: #d9f2e2;
+  font-size: 12px;
+}
+
+.package-photo.is-broken img,
+.package-photo.is-broken figcaption {
+  display: none;
+}
+
+.package-photo.is-broken::before {
+  content: "药盒图片暂时打不开";
+}
+
+.drug-body {
+  position: relative;
+  z-index: 1;
+  padding: 16px 21px 21px;
+}
+
 .drug-icon {
   width: 40px;
   height: 40px;
@@ -1125,7 +1237,7 @@ button {
 }
 
 .drug-meta {
-  margin: 14px 0 0;
+  margin: 0;
   color: #c8dacd;
   font-size: 12.5px;
   line-height: 1.5;
@@ -1146,6 +1258,16 @@ button {
   margin: 5px 0 0;
   color: #d6e7da;
   font-size: 14px;
+}
+
+.drug-approval {
+  position: relative;
+  z-index: 1;
+  margin: 7px 0 0;
+  color: #a9c8b6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
 }
 
 .verified {
@@ -1523,7 +1645,7 @@ a.primary {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px;
+  padding: 12px;
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--surface-soft);
@@ -1536,9 +1658,64 @@ a.primary {
   background: var(--mint);
 }
 
+.choice-photo {
+  width: 66px;
+  height: 66px;
+  flex: 0 0 66px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--green);
+}
+
+.choice-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.choice-photo.placeholder {
+  background: var(--mint);
+}
+
+.choice-photo.placeholder svg {
+  width: 25px;
+  height: 25px;
+}
+
+.choice-photo.is-broken {
+  background: var(--mint);
+}
+
+.choice-photo.is-broken img {
+  display: none;
+}
+
+.choice-photo.is-broken::before {
+  content: "药";
+  color: var(--green);
+  font-size: 20px;
+  font-weight: 800;
+}
+
 .choice-main {
   min-width: 0;
   flex: 1;
+}
+
+.choice-main .choice-brand {
+  display: inline-block;
+  margin: 0 0 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--mint);
+  color: var(--green);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.4;
 }
 
 .choice-main strong {

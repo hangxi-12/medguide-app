@@ -1,9 +1,10 @@
-const CACHE_NAME = "medguide-pages-v8";
+const CACHE_NAME = "medguide-pages-v10";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=10",
-  "./app.js?v=10",
+  "./styles.css?v=12",
+  "./app.js?v=12",
+  "./assets/xiaohei-home.png",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -76,6 +77,7 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
 
 
 
