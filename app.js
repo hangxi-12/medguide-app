@@ -3,7 +3,7 @@
 
   var DATA_URL = "./data/drugs.json";
   var CACHE_KEY = "medguide_public_data_v1";
-  var VERSION = "v1.10.2";
+  var VERSION = "v1.11.0";
 
   var state = {
     data: null,
@@ -963,7 +963,10 @@
       disclaimer:
         "如果药名、规格或来源与您手里的药盒不一致，请咨询药师。",
       source: {
-        name: String(record.source_url || "").trim() || "来源未注明",
+        name:
+          String(record.source_name || record.source_version || "").trim() ||
+          "公开说明书",
+        url: String(record.source_url || "").trim(),
         version: String(record.source_version || "").trim() || "未注明",
         revisionDate:
           String(record.label_revision_date || "").trim() || "未注明",
@@ -998,8 +1001,8 @@
       var count = approvedRecords().length;
       text =
         count > 0
-          ? "药库已加载：" + count + " 条已审核药品"
-          : "药库已加载：暂无已审核药品";
+          ? "药库已加载：" + count + " 条已整理药品"
+          : "药库已加载：暂无已整理药品";
       if (state.data.updated_at) {
         text += " · 更新于 " + state.data.updated_at;
       }
@@ -1021,18 +1024,18 @@
       '<div class="brand-mark" aria-hidden="true">药</div>' +
       '<div class="topbar-copy">' +
       "<strong>用药说明</strong>" +
-      "<span>已审核说明书 · 长辈版</span>" +
+      "<span>公开说明书整理 · 长辈版</span>" +
       "</div>" +
       '<div class="trust-badge">' +
       icon("shield") +
-      "药师审核</div>" +
+      "公开说明书</div>" +
       "</header>"
     );
   }
 
   function footerHtml() {
     return (
-      '<p class="foot">只帮您看懂已审核说明书，不能代替医生或药师。<br />' +
+      '<p class="foot">只帮您看懂公开说明书，不能代替医生或药师。<br />' +
       "紧急情况请立即就医或拨打 120。" +
       '<span class="version">' +
       VERSION +
@@ -1060,10 +1063,24 @@
       '<label class="search-label" for="drug-name">输入药名或品牌</label>' +
       '<div class="search-shell">' +
       icon("search") +
-      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="布洛芬、芬必得、国药准字…" value="' +
+      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、布洛芬…" value="' +
       escapeHtml(state.query) +
       '" />' +
       '<button class="search-btn" type="submit">查</button>' +
+      "</div>" +
+      '<div class="popular-row" aria-label="常见药">' +
+      '<span class="popular-label">常见药</span>' +
+      ["阿司匹林", "布洛芬", "对乙酰氨基酚", "氯雷他定", "蒙脱石散", "口服补液盐"]
+        .map(function (name) {
+          return (
+            '<button class="chip" type="button" data-drug-fill="' +
+            name +
+            '">' +
+            name +
+            "</button>"
+          );
+        })
+        .join("") +
       "</div>" +
       '<div class="chip-row" aria-label="常见问题">' +
       '<button class="chip" type="button" data-question="怎么吃">怎么吃</button>' +
@@ -1175,7 +1192,7 @@
     var heroSub =
       state.mode === "symptom"
         ? "说说哪里不舒服、多久了，先看有没有危险信号，再给护理和用药方向。"
-        : "知道药名就查药，不知道就说症状。两条路都先核对，再看已审核说明。";
+        : "知道药名就查药，不知道就说症状。两条路都先核对，再看公开说明书。";
 
     return (
       '<section class="hero">' +
@@ -1189,7 +1206,7 @@
       "</p>" +
       '<div class="hero-stats"><span><strong>' +
       count +
-      "</strong> 条已审核</span><span>只读药师审核内容</span></div>" +
+      "</strong> 条已整理</span><span>只读公开说明书内容</span></div>" +
       "</div>" +
       '<div class="hero-stage"><img class="hero-art" src="./assets/xiaohei-hero-cut.webp" alt="" aria-hidden="true" /></div>' +
       "</section>" +
@@ -1213,7 +1230,7 @@
       '<p class="mode-hint">' +
       (state.mode === "symptom"
         ? "不知道药名：说症状、人群和时长，先看危险信号。"
-        : "知道药名或品牌：先选对药盒，再看已审核说明。") +
+        : "知道药名或品牌：先选对药盒，再看公开说明书。") +
       "</p>" +
       '<form id="search-form" novalidate>' +
       (state.mode === "symptom" ? symptomPanel : drugPanel) +
@@ -1231,7 +1248,7 @@
       '<div class="info-grid scene-grid">' +
       '<article class="info-card scene-card">' +
       '<img class="scene-art" src="./assets/xiaohei-check-child2.webp" alt="小孩小黑站在小凳上拿放大镜比对三个药盒" />' +
-      '<div class="scene-copy"><span class="scene-kicker">入口 A · 知道药名</span><strong>查药名 → 对药盒 → 看说明</strong><p>先选对品牌、厂家和规格，再看药师审过的说明。</p></div>' +
+      '<div class="scene-copy"><span class="scene-kicker">入口 A · 知道药名</span><strong>查药名 → 对药盒 → 看说明</strong><p>先选对品牌、厂家和规格，再看公开说明书。</p></div>' +
       "</article>" +
       '<article class="info-card scene-card">' +
       '<img class="scene-art" src="./assets/xiaohei-triage-child.webp" alt="小孩小黑举着分诊卡走在三岔路口" />' +
@@ -1246,7 +1263,7 @@
       '<section class="library-strip">' +
       '<div class="library-main"><span class="library-dot" aria-hidden="true"></span><strong>药库 ' +
       count +
-      ' 条已审核</strong><span>只展示药师审核记录 · ' +
+      ' 条已整理</strong><span>只展示公开说明书整理记录 · ' +
       (pending > 0 ? pending + " 条待审核" : "暂无待审核") +
       "</span></div>" +
       '<p class="library-note">' +
@@ -1255,7 +1272,7 @@
         : "查不到时，请拍清楚药盒正面或咨询药师。") +
       "</p>" +
       "</section>" +
-      '<div class="safety-note"><strong>安全边界</strong>本应用只复述已审核说明书，症状分诊不是诊断，也不开处方。紧急情况请立即就医或拨打 120。</div>'
+      '<div class="safety-note"><strong>安全边界</strong>本应用只复述公开说明书，症状分诊不是诊断，也不开处方。紧急情况请立即就医或拨打 120。</div>'
     );
   }
 
@@ -1431,7 +1448,7 @@
       '<button class="back-btn" type="button" data-action="back">' +
       icon("arrowLeft") +
       "返回</button>" +
-      "<span>已审核说明书</span>" +
+      "<span>公开说明书</span>" +
       "</div>" +
       '<div id="result-root" class="' +
       (state.large ? "large-text" : "") +
@@ -1460,7 +1477,7 @@
         : "") +
       '<span class="verified">' +
       icon("check") +
-      "已审核" +
+      "已整理" +
       "</span>" +
       "</div>" +
       "</section>" +
@@ -1480,7 +1497,7 @@
       "</div>" +
       '<p id="speech-status" class="status-line" aria-live="polite"></p>' +
       (labelOnly
-        ? '<div class="safety-note"><strong>只复述说明书</strong>下面内容只来自已审核说明书，不能替代医生或药师的个体化判断。</div>'
+        ? '<div class="safety-note"><strong>只复述说明书</strong>下面内容只来自公开说明书，不能替代医生或药师的个体化判断。</div>'
         : "") +
       '<div class="summary-card"><strong>先看这一句</strong><p>' +
       escapeHtml(view.keyPoint) +
@@ -1498,15 +1515,18 @@
       '<div class="source-item"><dt>修订日期</dt><dd>' +
       escapeHtml(view.source.revisionDate) +
       "</dd></div>" +
-      '<div class="source-item"><dt>审核状态</dt><dd>已审核' +
-      (view.source.reviewedBy
-        ? " · " + escapeHtml(view.source.reviewedBy)
-        : "") +
+      '<div class="source-item"><dt>整理状态</dt><dd>已整理' +
       (view.source.reviewDate
         ? " · " + escapeHtml(view.source.reviewDate)
         : "") +
       "</dd></div>" +
-      '</dl><p class="source-disclaimer">' +
+      '</dl>' +
+      (view.source.url
+        ? '<p class="source-link"><a href="' +
+          escapeHtml(view.source.url) +
+          '" target="_blank" rel="noreferrer">查看说明书原文</a></p>'
+        : "") +
+      '<p class="source-disclaimer">' +
       escapeHtml(view.disclaimer) +
       "</p></section></div>"
     );
@@ -1692,7 +1712,7 @@
       return (
         '<section class="empty-state"><div class="empty-icon">' +
         icon("book") +
-        "</div><h2>正在加载药库</h2><p>请稍等，正在读取已审核记录。</p></section>"
+        "</div><h2>正在加载药库</h2><p>请稍等，正在读取已整理记录。</p></section>"
       );
     }
     if (state.error && !state.data) {
@@ -2024,6 +2044,18 @@
 
   function handleAppClick(event) {
     syncInputs();
+
+    var drugFill = event.target.closest("[data-drug-fill]");
+    if (drugFill) {
+      state.mode = "drug";
+      state.query = drugFill.getAttribute("data-drug-fill") || "";
+      render();
+      window.setTimeout(function () {
+        var form = document.getElementById("search-form");
+        if (form && form.requestSubmit) form.requestSubmit();
+      }, 40);
+      return;
+    }
 
     var fill = event.target.closest("[data-symptom-fill]");
     if (fill) {

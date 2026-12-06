@@ -1458,6 +1458,18 @@ button {
   line-height: 1.7;
 }
 
+.source-link {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.source-link a {
+  color: var(--sky-deep);
+  text-decoration: none;
+  border-bottom: 1px solid var(--sky-line);
+}
+
 .sheet {
   padding: 20px;
   border: 1px solid var(--line);
@@ -3107,4 +3119,24 @@ body {
 
 .nowrap {
   white-space: nowrap;
+}
+
+.popular-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 1px 0;
+}
+
+.popular-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.popular-row .chip {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
 }
