@@ -21,7 +21,7 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.4";
+  var VERSION = "v1.16.5";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1894,7 +1894,7 @@
       '<section class="family-strip recent-strip">' +
       '<div class="family-strip-head"><span class="family-strip-icon recent">' +
       icon("clock") +
-      '</span><div><strong>最近查过</strong><span>药品和症状都能直接再看，不用重新输入</span></div>' +
+      '</span><div><strong>最近查过</strong><span>只在本机，不上传；点一下直接再看</span></div>' +
       '<button class="strip-action" type="button" data-action="clear-recent">清空</button></div>' +
       '<div class="family-pills">' +
       symptomPill +
@@ -4079,6 +4079,7 @@
   history.replaceState({ view: "home", payload: null }, "");
   loadData();
 })();
+
 
 
 
