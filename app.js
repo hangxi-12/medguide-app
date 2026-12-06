@@ -17,7 +17,7 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.0";
+  var VERSION = "v1.16.1";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
 
@@ -1098,8 +1098,15 @@
   }
 
   async function loadData() {
-    state.loading = true;
+    var cached = readCache();
     state.error = "";
+    if (cached) {
+      state.data = cached.drugs;
+      state.supplements = cached.supplements;
+      state.loading = false;
+    } else {
+      state.loading = true;
+    }
     render();
 
     try {
@@ -1136,16 +1143,10 @@
         : "";
       saveCache(state.data, state.supplements);
     } catch (error) {
-      var cached = readCache();
-      if (cached) {
-        state.data = cached.drugs;
-        state.supplements = cached.supplements;
-        state.loading = false;
-        state.error = "网络不好，当前显示上次保存的药库。";
-      } else {
-        state.loading = false;
-        state.error = "药库加载失败，请检查网络后重试。";
-      }
+      state.loading = false;
+      state.error = cached
+        ? "网络不好，当前显示上次保存的药库。"
+        : "药库加载失败，请检查网络后重试。";
     }
     render();
   }
