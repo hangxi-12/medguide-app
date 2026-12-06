@@ -21,10 +21,11 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.3";
+  var VERSION = "v1.16.4";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
+  var STORAGE_RECENT_SYMPTOM = "medguide_recent_symptom_v1";
 
   var state = {
     data: null,
@@ -55,7 +56,8 @@
     planTimesDraft: [],
     cabinet: readJsonStore(STORAGE_CABINET, []),
     plans: readJsonStore(STORAGE_PLANS, {}),
-    recent: readJsonStore(STORAGE_RECENT, [])
+    recent: readJsonStore(STORAGE_RECENT, []),
+    recentSymptom: readJsonStore(STORAGE_RECENT_SYMPTOM, null)
   };
 
   if (!Array.isArray(state.cabinet)) state.cabinet = [];
@@ -69,6 +71,14 @@
       return item && item.id && item.name;
     })
     .slice(0, 6);
+  if (
+    !state.recentSymptom ||
+    typeof state.recentSymptom !== "object" ||
+    !state.recentSymptom.text ||
+    !state.recentSymptom.title
+  ) {
+    state.recentSymptom = null;
+  }
 
   var ICONS = {
     search:
@@ -759,6 +769,24 @@
     state.recent.unshift({ id: id, name: name, saved_at: Date.now() });
     state.recent = state.recent.slice(0, 6);
     saveRecent();
+  }
+
+  function saveRecentSymptom() {
+    writeJsonStore(STORAGE_RECENT_SYMPTOM, state.recentSymptom);
+  }
+
+  function rememberRecentSymptom(text, person, duration, title) {
+    text = String(text || "").trim();
+    title = String(title || "").trim();
+    if (!text || !title) return;
+    state.recentSymptom = {
+      text: text,
+      person: person || "成人",
+      duration: duration || "今天",
+      title: title,
+      saved_at: Date.now()
+    };
+    saveRecentSymptom();
   }
 
   function dateKey(date) {
@@ -1843,9 +1871,10 @@
   }
 
   function recentHomeHtml() {
-    if (!state.recent.length) return "";
+    var symptom = state.recentSymptom;
+    if (!state.recent.length && !symptom) return "";
     var pills = state.recent
-      .slice(0, 5)
+      .slice(0, symptom ? 4 : 5)
       .map(function (item) {
         return (
           '<button class="cabinet-pill recent-pill" type="button" data-drug-fill="' +
@@ -1856,13 +1885,19 @@
         );
       })
       .join("");
+    var symptomPill = symptom
+      ? '<button class="cabinet-pill recent-pill recent-symptom-pill" type="button" data-action="recent-symptom">上次：' +
+        escapeHtml(symptom.title) +
+        "</button>"
+      : "";
     return (
       '<section class="family-strip recent-strip">' +
       '<div class="family-strip-head"><span class="family-strip-icon recent">' +
       icon("clock") +
-      '</span><div><strong>最近查过</strong><span>点一下直接再查，不用重新输入</span></div>' +
+      '</span><div><strong>最近查过</strong><span>药品和症状都能直接再看，不用重新输入</span></div>' +
       '<button class="strip-action" type="button" data-action="clear-recent">清空</button></div>' +
       '<div class="family-pills">' +
+      symptomPill +
       pills +
       "</div></section>"
     );
@@ -3426,6 +3461,7 @@
       });
       return;
     }
+    rememberRecentSymptom(text, result.person, result.duration, result.guide.title);
     setView("symptom_result", { result: result });
   }
 
@@ -3722,9 +3758,29 @@
     var action = target.getAttribute("data-action");
     if (action === "retry") {
       loadData();
+    } else if (action === "recent-symptom") {
+      var recentSymptom = state.recentSymptom;
+      if (recentSymptom && recentSymptom.text) {
+        state.mode = "symptom";
+        state.symptom = recentSymptom.text;
+        state.person = recentSymptom.person || "成人";
+        state.duration = recentSymptom.duration || "今天";
+        var recentResult = triageSymptom(
+          recentSymptom.text,
+          state.person,
+          state.duration
+        );
+        if (recentResult) {
+          setView("symptom_result", { result: recentResult });
+        } else {
+          setView("home", null);
+        }
+      }
     } else if (action === "clear-recent") {
       state.recent = [];
+      state.recentSymptom = null;
       saveRecent();
+      writeJsonStore(STORAGE_RECENT_SYMPTOM, null);
       render();
     } else if (action === "cabinet") {
       setView("cabinet", null);
@@ -4023,6 +4079,8 @@
   history.replaceState({ view: "home", payload: null }, "");
   loadData();
 })();
+
+
 
 
 

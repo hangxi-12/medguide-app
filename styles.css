@@ -3330,6 +3330,12 @@ body {
   white-space: nowrap;
 }
 
+.recent-symptom-pill {
+  border-color: #ffd7c9;
+  background: #fff8f4;
+  color: #a6431f;
+}
+
 .family-strip-icon svg {
   width: 18px;
   height: 18px;
