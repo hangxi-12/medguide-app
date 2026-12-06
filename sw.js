@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v60";
+const CACHE_NAME = "medguide-pages-v63";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=35",
-  "./app.js?v=49",
+  "./styles.css?v=41",
+  "./app.js?v=58",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -20,10 +20,22 @@ const SHELL = [
   "./assets/symptoms/constipation.webp",
   "./assets/symptoms/dysmenorrhea.webp",
   "./assets/symptoms/toothache.webp",
+  "./assets/drug-images/H10950295.webp",
+  "./assets/drug-images/H10900089.webp",
+  "./assets/drug-images/H10970410.webp",
+  "./assets/drug-images/H20000690.webp",
+  "./assets/drug-images/H20030412.webp",
+  "./assets/drug-images/H12021118.webp",
+  "./assets/drug-images/J20120006.webp",
+  "./assets/drug-images/J20150044.webp",
+  "./assets/drug-images/H20040091.webp",
+  "./assets/drug-images/Z20040063.webp",
+  "./assets/drug-images/H50020728.webp",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icons/icon-maskable-512.png",
+  "./data/drug-images.json"
 ];
 
 self.addEventListener("install", (event) => {
@@ -92,6 +104,9 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+
+
 
 
 

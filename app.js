@@ -20,8 +20,9 @@
     ? "./data/drug-details/"
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
+  var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.7";
+  var VERSION = "v1.16.8";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -59,7 +60,8 @@
     plans: readJsonStore(STORAGE_PLANS, {}),
     recent: readJsonStore(STORAGE_RECENT, []),
     recentSymptom: readJsonStore(STORAGE_RECENT_SYMPTOM, null),
-    boxPhotos: readJsonStore(STORAGE_BOX_PHOTOS, {})
+    boxPhotos: readJsonStore(STORAGE_BOX_PHOTOS, {}),
+    drugImages: {}
   };
 
   if (!Array.isArray(state.cabinet)) state.cabinet = [];
@@ -972,6 +974,8 @@
     if (key === "front") {
       var localPhoto = savedBoxPhoto(record);
       if (localPhoto) return localPhoto;
+      var real = realImageFor(record);
+      if (real) return real.src;
     }
     var value =
       record["image_" + key] ||
@@ -983,6 +987,34 @@
       return value;
     }
     return "./" + value.replace(/^\.?\//, "");
+  }
+
+  function realImageFor(record) {
+    var id = recordId(record);
+    var approval = normalizeApproval(record && record.approval_number);
+    var entry =
+      (id && state.drugImages ? state.drugImages[id] : null) ||
+      (approval && state.drugImages ? state.drugImages[approval] : null);
+    if (!entry || !entry.image) return null;
+    var src = String(entry.image).trim();
+    if (!src) return null;
+    if (!/^(https:\/\/|data:image\/|\.\/)/i.test(src)) {
+      src = "./" + src.replace(/^\.?\//, "");
+    }
+    return { src: src, entry: entry };
+  }
+
+  function recordAliases(record) {
+    var real = realImageFor(record);
+    var values =
+      real && real.entry && Array.isArray(real.entry.aliases)
+        ? real.entry.aliases
+        : [];
+    return values
+      .map(function (item) {
+        return normalize(item);
+      })
+      .filter(Boolean);
   }
 
   function brandLabel(record) {
@@ -1142,23 +1174,35 @@
   function packagePhotoHtml(record) {
     var src = imageValue(record, "front");
     var local = savedBoxPhoto(record);
+    var real = realImageFor(record);
     var isSupplement = recordType(record) === "supplement";
     if (src) {
+      var caption = local
+        ? escapeHtml("我拍的照片 · 只在本机")
+        : real
+          ? escapeHtml(
+              String(real.entry.note || "药盒图 · 公开商品页").trim() +
+                " · 仅作识别"
+            ) +
+            (real.entry.source_url
+              ? ' <a class="image-source-link" href="' +
+                escapeHtml(real.entry.source_url) +
+                '" target="_blank" rel="noopener">来源</a>'
+              : "")
+          : escapeHtml(
+              String(record.image_source || "").trim() ||
+                (isSupplement ? "包装正面 · 公开标签" : "药盒正面 · 实拍")
+            );
       return (
         '<figure class="package-photo">' +
         '<img data-package-image="true" src="' +
         escapeHtml(src) +
         '" alt="' +
         escapeHtml(recordName(record)) +
-        (local ? "我拍的包装照片" : "包装正面图") +
+        (local ? "我拍的包装照片" : real ? "药盒图" : "包装正面图") +
         '" loading="lazy" />' +
         "<figcaption>" +
-        escapeHtml(
-          local
-            ? "我拍的照片 · 只在本机"
-            : String(record.image_source || "").trim() ||
-              (isSupplement ? "包装正面 · 公开标签" : "药盒正面 · 实拍")
-        ) +
+        caption +
         "</figcaption></figure>" +
         boxPhotoToolsHtml(record)
       );
@@ -1292,7 +1336,46 @@
     }
     throw lastError || new Error("药库加载失败");
   }
+  async function fetchDrugImages() {
+    var controller =
+      typeof AbortController === "undefined" ? null : new AbortController();
+    var timer = controller
+      ? setTimeout(function () {
+          controller.abort();
+        }, 4000)
+      : null;
+    try {
+      var response = await fetch(DRUG_IMAGES_URL + "?v=" + VERSION, {
+        cache: "no-cache",
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return await response.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function loadDrugImages() {
+    try {
+      var data = await fetchDrugImages();
+      var map = {};
+      (data && Array.isArray(data.records) ? data.records : []).forEach(
+        function (item) {
+          if (!item || !item.image || item.verified === false) return;
+          var approval = normalizeApproval(item.approval_number);
+          if (approval) map[approval] = item;
+          if (item.drug_id) map[String(item.drug_id)] = item;
+        }
+      );
+      state.drugImages = map;
+    } catch (error) {
+      state.drugImages = {};
+    }
+  }
+
   async function loadData() {
+    var imagesPromise = loadDrugImages();
     var cached = readCache();
     state.error = "";
     if (cached) {
@@ -1343,6 +1426,7 @@
         ? "网络不好，当前显示上次保存的药库。"
         : "药库加载失败，请检查网络后重试。";
     }
+    await imagesPromise;
     render();
   }
 
@@ -1397,6 +1481,7 @@
         return normalize(item);
       })
       .filter(Boolean);
+    var aliases = recordAliases(record);
     var ingredient = normalize(record.active_ingredient);
     var ingredientCore = stripDosageWords(record.active_ingredient);
     var pinyin = normalize(record.pinyin);
@@ -1412,6 +1497,7 @@
     if (pinyin && pinyin === q) return 94;
     if (initials && initials === q) return 92;
     if (brands.indexOf(q) !== -1) return 95;
+    if (aliases.indexOf(q) !== -1) return 95;
     if (
       q.length >= 3 &&
       ((pinyin && pinyin.indexOf(q) === 0) ||
@@ -1438,9 +1524,12 @@
     if (qCore && nameCore && qCore === nameCore) return 80;
     if (
       q.length >= 2 &&
-      brands.some(function (brand) {
+      (brands.some(function (brand) {
         return brand.indexOf(q) !== -1;
-      })
+      }) ||
+        aliases.some(function (alias) {
+          return alias.indexOf(q) !== -1;
+        }))
     ) {
       return 75;
     }

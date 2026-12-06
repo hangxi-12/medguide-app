@@ -1176,6 +1176,12 @@ button {
   line-height: 1.4;
 }
 
+.image-source-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .package-photo.placeholder {
   min-height: 150px;
   display: flex;
