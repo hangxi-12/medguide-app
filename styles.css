@@ -3314,6 +3314,22 @@ body {
   color: #8a5a00;
 }
 
+.family-strip-icon.recent {
+  background: #f3f0ff;
+  color: #6b4eff;
+}
+
+.recent-strip .family-pills {
+  margin-top: 10px;
+}
+
+.recent-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .family-strip-icon svg {
   width: 18px;
   height: 18px;

@@ -21,9 +21,10 @@
     : CDN_ROOT + "data/drug-details/";
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.2";
+  var VERSION = "v1.16.3";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
+  var STORAGE_RECENT = "medguide_recent_v1";
 
   var state = {
     data: null,
@@ -53,7 +54,8 @@
     planCount: 0,
     planTimesDraft: [],
     cabinet: readJsonStore(STORAGE_CABINET, []),
-    plans: readJsonStore(STORAGE_PLANS, {})
+    plans: readJsonStore(STORAGE_PLANS, {}),
+    recent: readJsonStore(STORAGE_RECENT, [])
   };
 
   if (!Array.isArray(state.cabinet)) state.cabinet = [];
@@ -61,6 +63,12 @@
     return item && item.record && recordId(item.record);
   });
   if (!state.plans || typeof state.plans !== "object") state.plans = {};
+  if (!Array.isArray(state.recent)) state.recent = [];
+  state.recent = state.recent
+    .filter(function (item) {
+      return item && item.id && item.name;
+    })
+    .slice(0, 6);
 
   var ICONS = {
     search:
@@ -737,6 +745,22 @@
     writeJsonStore(STORAGE_PLANS, state.plans);
   }
 
+  function saveRecent() {
+    writeJsonStore(STORAGE_RECENT, state.recent);
+  }
+
+  function rememberRecent(record) {
+    var id = recordId(record);
+    var name = recordName(record);
+    if (!id || !name) return;
+    state.recent = state.recent.filter(function (item) {
+      return item && item.id !== id;
+    });
+    state.recent.unshift({ id: id, name: name, saved_at: Date.now() });
+    state.recent = state.recent.slice(0, 6);
+    saveRecent();
+  }
+
   function dateKey(date) {
     var d = date || new Date();
     return (
@@ -1408,6 +1432,7 @@
 
   async function openRecord(record, question, earlySafety) {
     if (!record || state.detailLoading) return;
+    rememberRecent(record);
     question = String(question || "");
     if (recordType(record) === "supplement" || hasFullDrugDetail(record)) {
       showRecordResult(record, question, earlySafety);
@@ -1817,6 +1842,32 @@
     );
   }
 
+  function recentHomeHtml() {
+    if (!state.recent.length) return "";
+    var pills = state.recent
+      .slice(0, 5)
+      .map(function (item) {
+        return (
+          '<button class="cabinet-pill recent-pill" type="button" data-drug-fill="' +
+          escapeHtml(item.name) +
+          '">' +
+          escapeHtml(item.name) +
+          "</button>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="family-strip recent-strip">' +
+      '<div class="family-strip-head"><span class="family-strip-icon recent">' +
+      icon("clock") +
+      '</span><div><strong>最近查过</strong><span>点一下直接再查，不用重新输入</span></div>' +
+      '<button class="strip-action" type="button" data-action="clear-recent">清空</button></div>' +
+      '<div class="family-pills">' +
+      pills +
+      "</div></section>"
+    );
+  }
+
   function planHomeHtml() {
     var plans = activePlans();
     if (!plans.length) return "";
@@ -2129,6 +2180,7 @@
       "</section>" +
       planHomeHtml() +
       cabinetHomeHtml() +
+      recentHomeHtml() +
       categoryGridHtml() +
       '<section class="section-block">' +
       '<div class="section-head"><div><p class="eyebrow">快速入口</p><h2>常见不舒服</h2></div><span>点一下就能问</span></div>' +
@@ -3670,6 +3722,10 @@
     var action = target.getAttribute("data-action");
     if (action === "retry") {
       loadData();
+    } else if (action === "clear-recent") {
+      state.recent = [];
+      saveRecent();
+      render();
     } else if (action === "cabinet") {
       setView("cabinet", null);
     } else if (action === "cabinet-open") {
@@ -3967,6 +4023,11 @@
   history.replaceState({ view: "home", payload: null }, "");
   loadData();
 })();
+
+
+
+
+
 
 
 
