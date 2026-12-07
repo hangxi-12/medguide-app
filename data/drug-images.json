@@ -43,6 +43,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字H10970079",
+      "drug_id": "DRUGC29C1D5554",
+      "drug_name": "叶酸片",
+      "manufacturer": "北京斯利安药业有限公司",
+      "strength": "0.4mg。",
+      "image": "assets/drug-images/H10970079.webp",
+      "note": "药盒图 · 亮健好药网 · 斯利安 叶酸片 0.4mg×31片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/efficacy/3408.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字H10970410",
       "drug_id": "DRUG104",
       "drug_name": "氯雷他定片",
@@ -160,6 +173,58 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字H20074155",
+      "drug_id": "DRUG9FE191E42F",
+      "drug_name": "曲安奈德益康唑乳膏",
+      "manufacturer": "华润三九(南昌)药业有限公司(国产)",
+      "strength": "20g",
+      "image": "assets/drug-images/H20074155.webp",
+      "note": "药盒图 · 亮健好药网 · 999皮炎平 曲安奈德益康唑乳膏 20g",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/23554.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H20083150",
+      "drug_id": "DRUGEEBCF553FA",
+      "drug_name": "复方角菜酸酯栓",
+      "manufacturer": "西安杨森制药有限公司(国产)",
+      "strength": "3.4g*12枚",
+      "image": "assets/drug-images/H20083150.webp",
+      "note": "药盒图 · 亮健好药网 · 太宁 复方角菜酸酯栓 3.4g×12枚",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/731850.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H20084577",
+      "drug_id": "DRUG7885A6F12D",
+      "drug_name": "多潘立酮片",
+      "manufacturer": "哈药集团三精制药诺捷有限责任公司(国产)",
+      "strength": "10mg*30",
+      "image": "assets/drug-images/H20084577.webp",
+      "note": "药盒图 · 亮健好药网 · 诺捷康 多潘立酮片 10mg×30片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/18412.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H20133067",
+      "drug_id": "DRUG2DAF85FF7B",
+      "drug_name": "莫匹罗星软膏",
+      "manufacturer": "湖北人福成田药业有限公司",
+      "strength": "5g*1支/盒",
+      "image": "assets/drug-images/H20133067.webp",
+      "note": "药盒图 · 亮健好药网 · 匹得邦 莫匹罗星软膏 5g",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/724341.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字H22026193",
       "drug_id": "DRUG109",
       "drug_name": "复方氨酚烷胺片",
@@ -170,6 +235,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://m.360lj.com/product/picture/6456.html",
       "verified_at": "2026-12-06",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字H44024170",
+      "drug_id": "DRUG1F392E474B",
+      "drug_name": "复方醋酸地塞米松乳膏",
+      "manufacturer": "华润三九医药股份有限公司(国产)",
+      "strength": "30g",
+      "image": "assets/drug-images/H44024170.webp",
+      "note": "药盒图 · 亮健好药网 · 999皮炎平 复方醋酸地塞米松乳膏 30g（生产：广东华润顺峰）",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/usage/441274.html",
+      "verified_at": "2026-12-07",
       "verified": true
     },
     {
@@ -319,6 +397,32 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z43020027",
+      "drug_id": "DRUG4FD61B25C8",
+      "drug_name": "妇科千金片",
+      "manufacturer": "株洲千金药业股份有限公司(国产)",
+      "strength": "108片",
+      "image": "assets/drug-images/Z43020027.webp",
+      "note": "药盒图 · 亮健好药网 · 千金 妇科千金片 18片×6板（108片）",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/12101.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z44020610",
+      "drug_id": "DRUGF0120692B9",
+      "drug_name": "保济丸",
+      "manufacturer": "广州王老吉药业股份有限公司(国产)",
+      "strength": "3.7g*20瓶",
+      "image": "assets/drug-images/Z44020610.webp",
+      "note": "药盒图 · 亮健好药网 · 广州 保济丸 3.7g×20瓶",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/651.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z44020705",
       "drug_id": "DRUG7070DE9846",
       "drug_name": "三九胃泰颗粒",
@@ -341,6 +445,19 @@
       "note": "药盒图 · 亮健好药网 · 蛇胆川贝枇杷膏 138g",
       "source_name": "亮健好药网",
       "source_url": "https://m.360lj.com/product/usage/2347.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z45020922",
+      "drug_id": "DRUG1087BA2644",
+      "drug_name": "花红片",
+      "manufacturer": "广西壮族自治区花红药业股份有限公司(国产)",
+      "strength": "0.29g*48片",
+      "image": "assets/drug-images/Z45020922.webp",
+      "note": "药盒图 · 亮健好药网 · 花红 花红片 0.29g×48片",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/723829.html",
       "verified_at": "2026-12-07",
       "verified": true
     },
@@ -397,6 +514,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z52020125",
+      "drug_id": "DRUG52B6A9CE0B",
+      "drug_name": "强力枇杷露",
+      "manufacturer": "贵州百灵企业集团制药股份有限公司(国产)",
+      "strength": "每瓶装100ml。",
+      "image": "assets/drug-images/Z52020125.webp",
+      "note": "药盒图 · 亮健好药网 · 百灵鸟 强力枇杷露 100ml",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/compare/786533.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z53020799",
       "drug_id": "DRUGDEE67CD238",
       "drug_name": "云南白药胶囊",
@@ -406,6 +536,19 @@
       "note": "药盒图 · 亮健好药网 · 云南白药胶囊 0.25g×16粒",
       "source_name": "亮健好药网",
       "source_url": "https://m.360lj.com/product/usage/1020.html",
+      "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z53021230",
+      "drug_id": "DRUG73DC551EC2",
+      "drug_name": "小儿七星茶颗粒",
+      "manufacturer": "云南白药集团股份有限公司(国产)",
+      "strength": "7g*10袋",
+      "image": "assets/drug-images/Z53021230.webp",
+      "note": "药盒图 · 亮健好药网 · 云丰 小儿七星茶颗粒 7g×10袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://m.360lj.com/product/picture/724254.html",
       "verified_at": "2026-12-07",
       "verified": true
     },
