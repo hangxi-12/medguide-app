@@ -23,7 +23,7 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.14";
+  var VERSION = "v1.16.15";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1204,6 +1204,7 @@
         escapeHtml(recordName(record)) +
         (local ? "我拍的包装照片" : real ? "药盒图" : "包装正面图") +
         '" loading="lazy" />' +
+        '<span class="zoom-badge">点击放大</span>' +
         "<figcaption>" +
         caption +
         "</figcaption></figure>" +
@@ -4158,6 +4159,14 @@
   function handleAppClick(event) {
     syncInputs();
 
+    var viewerImage = event.target.closest(
+      '.package-photo img[data-package-image="true"]'
+    );
+    if (viewerImage) {
+      openImageViewer(viewerImage);
+      return;
+    }
+
     var drugFill = event.target.closest("[data-drug-fill]");
     if (drugFill) {
       state.mode = "drug";
@@ -4515,6 +4524,295 @@
     app.onclick = handleAppClick;
     app.oninput = handleAppInput;
     app.onchange = handleAppChange;
+  }
+
+  var imageViewer = {
+    root: null,
+    stage: null,
+    img: null,
+    title: null,
+    scale: 1,
+    x: 0,
+    y: 0,
+    pointers: {},
+    pinch: null,
+    drag: null,
+    lastFocus: null
+  };
+
+  function viewerPointers() {
+    return Object.keys(imageViewer.pointers).map(function (key) {
+      return imageViewer.pointers[key];
+    });
+  }
+
+  function viewerPointerDistance() {
+    var points = viewerPointers();
+    if (points.length < 2) return 0;
+    var dx = points[0].x - points[1].x;
+    var dy = points[0].y - points[1].y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function viewerPointerMidpoint() {
+    var points = viewerPointers();
+    return {
+      x: (points[0].x + points[1].x) / 2,
+      y: (points[0].y + points[1].y) / 2
+    };
+  }
+
+  function clampViewerScale(value) {
+    return Math.max(1, Math.min(5, value));
+  }
+
+  function clampViewerPan() {
+    if (!imageViewer.stage || !imageViewer.img) return;
+    var maxX = Math.max(
+      0,
+      (imageViewer.img.offsetWidth * imageViewer.scale -
+        imageViewer.stage.clientWidth) /
+        2
+    );
+    var maxY = Math.max(
+      0,
+      (imageViewer.img.offsetHeight * imageViewer.scale -
+        imageViewer.stage.clientHeight) /
+        2
+    );
+    imageViewer.x = Math.max(-maxX, Math.min(maxX, imageViewer.x));
+    imageViewer.y = Math.max(-maxY, Math.min(maxY, imageViewer.y));
+  }
+
+  function applyViewerTransform() {
+    if (!imageViewer.img) return;
+    clampViewerPan();
+    imageViewer.img.style.transform =
+      "translate3d(" +
+      imageViewer.x +
+      "px," +
+      imageViewer.y +
+      "px,0) scale(" +
+      imageViewer.scale +
+      ")";
+    imageViewer.stage.setAttribute(
+      "data-zoomed",
+      imageViewer.scale > 1.01 ? "true" : "false"
+    );
+  }
+
+  function resetImageViewer() {
+    imageViewer.scale = 1;
+    imageViewer.x = 0;
+    imageViewer.y = 0;
+    applyViewerTransform();
+  }
+
+  function zoomImageViewerAt(nextScale, clientX, clientY) {
+    if (!imageViewer.stage) return;
+    var scale = clampViewerScale(nextScale);
+    if (Math.abs(scale - imageViewer.scale) < 0.001) return;
+    if (scale === 1) {
+      resetImageViewer();
+      return;
+    }
+    var rect = imageViewer.stage.getBoundingClientRect();
+    var centerX = rect.left + rect.width / 2;
+    var centerY = rect.top + rect.height / 2;
+    var pointX = clientX - centerX;
+    var pointY = clientY - centerY;
+    var ratio = scale / imageViewer.scale;
+    imageViewer.x = pointX - (pointX - imageViewer.x) * ratio;
+    imageViewer.y = pointY - (pointY - imageViewer.y) * ratio;
+    imageViewer.scale = scale;
+    applyViewerTransform();
+  }
+
+  function zoomImageViewerCenter(factor) {
+    if (!imageViewer.stage) return;
+    var rect = imageViewer.stage.getBoundingClientRect();
+    zoomImageViewerAt(
+      imageViewer.scale * factor,
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2
+    );
+  }
+
+  function bindImageViewer() {
+    if (imageViewer.root) return;
+    var root = document.createElement("div");
+    root.className = "image-viewer";
+    root.hidden = true;
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    root.setAttribute("aria-label", "药盒图查看");
+    root.innerHTML =
+      '<div class="image-viewer-bar">' +
+      '<strong class="image-viewer-title">药盒图</strong>' +
+      '<div class="image-viewer-actions">' +
+      '<button type="button" data-viewer="zoom-out" aria-label="缩小">−</button>' +
+      '<button type="button" data-viewer="reset" aria-label="恢复全图">复位</button>' +
+      '<button type="button" data-viewer="zoom-in" aria-label="放大">＋</button>' +
+      '<button type="button" data-viewer="close" aria-label="关闭">关闭</button>' +
+      "</div></div>" +
+      '<div class="image-viewer-stage"><img alt="" /></div>' +
+      '<p class="image-viewer-hint">双指缩放 · 双击放大 · 放大后拖动查看</p>';
+    document.body.appendChild(root);
+    imageViewer.root = root;
+    imageViewer.stage = root.querySelector(".image-viewer-stage");
+    imageViewer.img = root.querySelector(".image-viewer-stage img");
+    imageViewer.title = root.querySelector(".image-viewer-title");
+
+    root.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-viewer]");
+      if (!button) return;
+      var action = button.getAttribute("data-viewer");
+      if (action === "close") {
+        closeImageViewer();
+      } else if (action === "zoom-in") {
+        zoomImageViewerCenter(1.4);
+      } else if (action === "zoom-out") {
+        zoomImageViewerCenter(1 / 1.4);
+      } else if (action === "reset") {
+        resetImageViewer();
+      }
+    });
+
+    imageViewer.stage.addEventListener(
+      "wheel",
+      function (event) {
+        event.preventDefault();
+        zoomImageViewerAt(
+          imageViewer.scale * Math.exp(-event.deltaY * 0.0022),
+          event.clientX,
+          event.clientY
+        );
+      },
+      { passive: false }
+    );
+
+    imageViewer.stage.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      event.preventDefault();
+      imageViewer.pointers[event.pointerId] = {
+        x: event.clientX,
+        y: event.clientY
+      };
+      try {
+        imageViewer.stage.setPointerCapture(event.pointerId);
+      } catch (error) {
+        // 某些浏览器不支持指针捕获，不影响基本拖动。
+      }
+      var count = viewerPointers().length;
+      if (count === 1) {
+        imageViewer.drag = {
+          startX: event.clientX,
+          startY: event.clientY,
+          x: imageViewer.x,
+          y: imageViewer.y
+        };
+      } else if (count === 2) {
+        imageViewer.drag = null;
+        imageViewer.pinch = {
+          distance: viewerPointerDistance(),
+          scale: imageViewer.scale
+        };
+      }
+    });
+
+    imageViewer.stage.addEventListener("pointermove", function (event) {
+      if (!imageViewer.pointers[event.pointerId]) return;
+      imageViewer.pointers[event.pointerId] = {
+        x: event.clientX,
+        y: event.clientY
+      };
+      var count = viewerPointers().length;
+      if (count >= 2 && imageViewer.pinch) {
+        var distance = viewerPointerDistance();
+        if (imageViewer.pinch.distance > 0 && distance > 0) {
+          var midpoint = viewerPointerMidpoint();
+          zoomImageViewerAt(
+            imageViewer.pinch.scale * (distance / imageViewer.pinch.distance),
+            midpoint.x,
+            midpoint.y
+          );
+        }
+        return;
+      }
+      if (count === 1 && imageViewer.drag && imageViewer.scale > 1) {
+        imageViewer.x =
+          imageViewer.drag.x + (event.clientX - imageViewer.drag.startX);
+        imageViewer.y =
+          imageViewer.drag.y + (event.clientY - imageViewer.drag.startY);
+        applyViewerTransform();
+      }
+    });
+
+    function endViewerPointer(event) {
+      delete imageViewer.pointers[event.pointerId];
+      var remaining = viewerPointers();
+      if (remaining.length < 2) imageViewer.pinch = null;
+      if (remaining.length === 1) {
+        imageViewer.drag = {
+          startX: remaining[0].x,
+          startY: remaining[0].y,
+          x: imageViewer.x,
+          y: imageViewer.y
+        };
+      } else if (!remaining.length) {
+        imageViewer.drag = null;
+      }
+    }
+
+    imageViewer.stage.addEventListener("pointerup", endViewerPointer);
+    imageViewer.stage.addEventListener("pointercancel", endViewerPointer);
+
+    imageViewer.stage.addEventListener("dblclick", function (event) {
+      event.preventDefault();
+      if (imageViewer.scale > 1.05) {
+        resetImageViewer();
+      } else {
+        zoomImageViewerAt(2.6, event.clientX, event.clientY);
+      }
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !imageViewer.root.hidden) {
+        closeImageViewer();
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      if (!imageViewer.root.hidden) applyViewerTransform();
+    });
+  }
+
+  function openImageViewer(image) {
+    bindImageViewer();
+    imageViewer.lastFocus = document.activeElement;
+    imageViewer.img.src = image.currentSrc || image.src;
+    imageViewer.img.alt = image.alt || "药盒图";
+    imageViewer.title.textContent = image.alt || "药盒图";
+    imageViewer.root.hidden = false;
+    document.body.classList.add("viewer-open");
+    resetImageViewer();
+    window.requestAnimationFrame(function () {
+      resetImageViewer();
+      var closeButton = imageViewer.root.querySelector('[data-viewer="close"]');
+      if (closeButton) closeButton.focus();
+    });
+  }
+
+  function closeImageViewer() {
+    if (!imageViewer.root) return;
+    imageViewer.root.hidden = true;
+    document.body.classList.remove("viewer-open");
+    imageViewer.pointers = {};
+    imageViewer.pinch = null;
+    imageViewer.drag = null;
+    if (imageViewer.lastFocus && imageViewer.lastFocus.focus) {
+      imageViewer.lastFocus.focus();
+    }
   }
 
   document.addEventListener(

@@ -1153,6 +1153,7 @@ button {
 }
 
 .package-photo {
+  position: relative;
   margin: 0;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 18%);
@@ -1166,6 +1167,22 @@ button {
   max-height: 240px;
   object-fit: contain;
   background: #fff;
+  cursor: zoom-in;
+}
+
+.zoom-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(18 32 26 / 62%);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  pointer-events: none;
 }
 
 .package-photo figcaption {
@@ -4177,4 +4194,117 @@ body {
   font-size: 8px;
   line-height: 1.2;
   pointer-events: none;
+}
+
+/* 药盒图查看器：点击后全屏，支持双指缩放、双击放大和拖动 */
+body.viewer-open {
+  overflow: hidden;
+}
+
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  background: rgb(8 15 12 / 96%);
+  color: #fff;
+}
+
+.image-viewer[hidden] {
+  display: none;
+}
+
+.image-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background: rgb(8 15 12 / 88%);
+}
+
+.image-viewer-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.image-viewer-actions button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.image-viewer-actions button:active {
+  background: rgb(255 255 255 / 18%);
+}
+
+.image-viewer-actions button[data-viewer="close"] {
+  border-color: transparent;
+  background: #1f6f96;
+}
+
+.image-viewer-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.image-viewer-stage img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  background: #fff;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.image-viewer-hint {
+  margin: 0;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  color: rgb(255 255 255 / 66%);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .image-viewer-actions button {
+    min-width: 40px;
+    padding: 0 9px;
+  }
+
+  .image-viewer-actions button[data-viewer="reset"] {
+    display: none;
+  }
 }
