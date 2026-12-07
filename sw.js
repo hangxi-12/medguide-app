@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v70";
+const CACHE_NAME = "medguide-pages-v71";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=43",
-  "./app.js?v=65",
+  "./styles.css?v=44",
+  "./app.js?v=66",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",

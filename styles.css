@@ -4284,10 +4284,37 @@ body.viewer-open {
   max-height: 100%;
   border-radius: 6px;
   background: #fff;
+  opacity: 0;
   user-select: none;
   -webkit-user-drag: none;
   transform-origin: center center;
   will-change: transform;
+  transition: opacity 0.16s ease;
+}
+
+.image-viewer:not(.is-loading) .image-viewer-stage img {
+  opacity: 1;
+}
+
+.image-viewer-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: none;
+  color: rgb(255 255 255 / 72%);
+  font-size: 13px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+.image-viewer.is-loading .image-viewer-loading {
+  display: block;
+}
+
+.image-viewer.is-error .image-viewer-loading {
+  display: block;
+  color: #ffd9d3;
 }
 
 .image-viewer-hint {

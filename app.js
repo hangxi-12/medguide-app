@@ -23,7 +23,7 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.16.15";
+  var VERSION = "v1.16.16";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -4655,13 +4655,25 @@
       '<button type="button" data-viewer="zoom-in" aria-label="放大">＋</button>' +
       '<button type="button" data-viewer="close" aria-label="关闭">关闭</button>' +
       "</div></div>" +
-      '<div class="image-viewer-stage"><img alt="" /></div>' +
+      '<div class="image-viewer-stage"><span class="image-viewer-loading">图片加载中…</span><img alt="" /></div>' +
       '<p class="image-viewer-hint">双指缩放 · 双击放大 · 放大后拖动查看</p>';
     document.body.appendChild(root);
     imageViewer.root = root;
     imageViewer.stage = root.querySelector(".image-viewer-stage");
     imageViewer.img = root.querySelector(".image-viewer-stage img");
     imageViewer.title = root.querySelector(".image-viewer-title");
+
+    imageViewer.img.addEventListener("load", function () {
+      root.classList.remove("is-loading", "is-error");
+      resetImageViewer();
+    });
+
+    imageViewer.img.addEventListener("error", function () {
+      root.classList.remove("is-loading");
+      root.classList.add("is-error");
+      var loading = root.querySelector(".image-viewer-loading");
+      if (loading) loading.textContent = "图片打不开，请关掉重试";
+    });
 
     root.addEventListener("click", function (event) {
       var button = event.target.closest("[data-viewer]");
@@ -4790,9 +4802,15 @@
   function openImageViewer(image) {
     bindImageViewer();
     imageViewer.lastFocus = document.activeElement;
+    imageViewer.root.classList.remove("is-error");
+    imageViewer.root.classList.add("is-loading");
+    var loading = imageViewer.root.querySelector(".image-viewer-loading");
+    if (loading) loading.textContent = "图片加载中…";
     imageViewer.img.src = image.currentSrc || image.src;
     imageViewer.img.alt = image.alt || "药盒图";
-    imageViewer.title.textContent = image.alt || "药盒图";
+    imageViewer.title.textContent = image.alt
+      ? image.alt.replace(/药盒图$/, " · 药盒图")
+      : "药盒图";
     imageViewer.root.hidden = false;
     document.body.classList.add("viewer-open");
     resetImageViewer();
