@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v67";
+const CACHE_NAME = "medguide-pages-v68";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=42",
-  "./app.js?v=62",
+  "./app.js?v=63",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -45,6 +45,15 @@ const SHELL = [
   "./assets/drug-images/Z51022126.webp",
   "./assets/drug-images/Z53020799.webp",
   "./assets/drug-images/B20021030.webp",
+  "./assets/drug-images/Z11020566.webp",
+  "./assets/drug-images/Z11020653.webp",
+  "./assets/drug-images/Z12020452.webp",
+  "./assets/drug-images/Z41021780.webp",
+  "./assets/drug-images/Z42021062.webp",
+  "./assets/drug-images/Z44023316.webp",
+  "./assets/drug-images/Z51020073.webp",
+  "./assets/drug-images/Z62021126.webp",
+  "./assets/drug-images/H20000245.webp",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
