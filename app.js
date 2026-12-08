@@ -23,7 +23,7 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.23.2";
+  var VERSION = "v1.23.3";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1350,13 +1350,13 @@
     }
     throw lastError || new Error("药库加载失败");
   }
-  async function fetchDrugImages() {
+  async function fetchDrugImagesOnce(timeoutMs) {
     var controller =
       typeof AbortController === "undefined" ? null : new AbortController();
     var timer = controller
       ? setTimeout(function () {
           controller.abort();
-        }, 4000)
+        }, timeoutMs)
       : null;
     try {
       var response = await fetch(DRUG_IMAGES_URL + "?v=" + VERSION, {
@@ -1367,6 +1367,17 @@
       return await response.json();
     } finally {
       if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function fetchDrugImages() {
+    try {
+      return await fetchDrugImagesOnce(8000);
+    } catch (firstError) {
+      await new Promise(function (resolve) {
+        setTimeout(resolve, 1200);
+      });
+      return await fetchDrugImagesOnce(8000);
     }
   }
 
@@ -1385,6 +1396,14 @@
       state.drugImages = map;
     } catch (error) {
       state.drugImages = {};
+      if (!state.drugImagesRetried) {
+        state.drugImagesRetried = true;
+        setTimeout(function () {
+          loadDrugImages().then(function () {
+            if (state.view === "detail" || state.view === "result") render();
+          });
+        }, 6000);
+      }
     }
   }
 
