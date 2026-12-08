@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v75";
-const SHELL = [
+const CACHE_NAME = "medguide-pages-v76";
+const CORE = [
   "./",
   "./index.html",
   "./styles.css?v=44",
-  "./app.js?v=70",
+  "./app.js?v=71",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -20,6 +20,9 @@ const SHELL = [
   "./assets/symptoms/constipation.webp",
   "./assets/symptoms/dysmenorrhea.webp",
   "./assets/symptoms/toothache.webp",
+];
+
+const DRUG_IMAGES = [
   "./assets/drug-images/B20020018.webp",
   "./assets/drug-images/B20020062.webp",
   "./assets/drug-images/B20020089.webp",
@@ -664,6 +667,9 @@ const SHELL = [
   "./assets/drug-images/Z62021126.webp",
 ];
 
+// 首次安装只预缓存前 40 张常用药盒图，其余在浏览时按需缓存，避免首访装得太久
+const SHELL = CORE.concat(DRUG_IMAGES.slice(0, 40));
+
 async function precacheAll(cache, urls) {
   try {
     await cache.addAll(urls);
@@ -755,6 +761,7 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
 
 
 
