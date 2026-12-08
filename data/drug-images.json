@@ -2383,6 +2383,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字H20073587",
+      "drug_id": "DRUGC50B18C9BF",
+      "drug_name": "腺苷钴胺片",
+      "manufacturer": "国药集团容生制药有限公司",
+      "strength": "0.25mg*100片",
+      "image": "assets/drug-images/H20073587.webp",
+      "note": "药盒图 · 亮健好药网 · 融生 腺苷钴胺片 0.25mg*100片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/770214.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字H20073720",
       "drug_id": "DRUGBAA9627189",
       "drug_name": "赖诺普利片",
@@ -3184,6 +3197,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字H23023449",
+      "drug_id": "DRUG79DFFA4DC6",
+      "drug_name": "氨金黄敏颗粒",
+      "manufacturer": "黑龙江迪龙制药有限公司(国产)",
+      "strength": "2g*8袋",
+      "image": "assets/drug-images/H23023449.webp",
+      "note": "药盒图 · 亮健好药网 · 迪龙 氨金黄敏颗粒 2g*8袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/730819.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字H31020396",
       "drug_id": "DRUGBF61FD321A",
       "drug_name": "克霉唑栓",
@@ -3313,6 +3339,19 @@
       "verified_at": "2026-12-07",
       "verified": true,
       "manufacturer_checked_at": "2026-12-08"
+    },
+    {
+      "approval_number": "国药准字H36020751",
+      "drug_id": "DRUGEA1782A91B",
+      "drug_name": "氟哌啶醇片",
+      "manufacturer": "江西制药有限责任公司",
+      "strength": "2mg*100片",
+      "image": "assets/drug-images/H36020751.webp",
+      "note": "药盒图 · 亮健好药网 · 飞宇 氟哌啶醇片 2mg*100片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/734167.html",
+      "verified_at": "2026-12-08",
+      "verified": true
     },
     {
       "approval_number": "国药准字H41020799",
@@ -4689,6 +4728,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z11020112",
+      "drug_id": "DRUG727B98E61F",
+      "drug_name": "赛金化毒散",
+      "manufacturer": "北京同仁堂股份有限公司同仁堂制药厂(国产)",
+      "strength": "0.5g*10袋",
+      "image": "assets/drug-images/Z11020112.webp",
+      "note": "药盒图 · 亮健好药网 · 同仁堂 赛金化毒散 0.5g*10袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/729603.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z11020114",
       "drug_id": "DRUG31CF53ADC9",
       "drug_name": "嗣育保胎丸",
@@ -4784,6 +4836,32 @@
       "manufacturer_checked_at": "2026-12-08"
     },
     {
+      "approval_number": "国药准字Z11020221",
+      "drug_id": "DRUGAE441B7BAA",
+      "drug_name": "小儿健脾丸",
+      "manufacturer": "北京同仁堂股份有限公司同仁堂制药厂(国产)",
+      "strength": "3g*10丸",
+      "image": "assets/drug-images/Z11020221.webp",
+      "note": "药盒图 · 亮健好药网 · 同仁堂 小儿健脾丸 3g*10丸",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/724092.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z11020230",
+      "drug_id": "DRUG6CB422242E",
+      "drug_name": "黄连羊肝丸",
+      "manufacturer": "北京同仁堂股份有限公司同仁堂制药厂(国产)",
+      "strength": "9g*10丸",
+      "image": "assets/drug-images/Z11020230.webp",
+      "note": "药盒图 · 亮健好药网 · 同仁堂   黄连羊肝丸    9g*10丸",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/724996.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z11020233",
       "drug_id": "DRUGFEF8302430",
       "drug_name": "活胃散",
@@ -4863,6 +4941,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z11020402",
+      "drug_id": "DRUGE36D2165E4",
+      "drug_name": "小儿鼻炎片",
+      "manufacturer": "北京同仁堂科技发展股份有限公司制药厂(国产)",
+      "strength": "30mg*30片",
+      "image": "assets/drug-images/Z11020402.webp",
+      "note": "药盒图 · 亮健好药网 · 同仁堂 小儿鼻炎片 0.3g*30片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/724235.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z11020410",
       "drug_id": "DRUGC3A334EF1E",
       "drug_name": "橘红片",
@@ -4872,6 +4963,19 @@
       "note": "药盒图 · 亮健好药网 · 同仁堂 橘红片 0.6g*60片",
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/729646.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z11020463",
+      "drug_id": "DRUG1BC062E0C3",
+      "drug_name": "活血止痛散",
+      "manufacturer": "北京同仁堂股份有限公司同仁堂制药厂(国产)",
+      "strength": "每瓶装3克",
+      "image": "assets/drug-images/Z11020463.webp",
+      "note": "药盒图 · 亮健好药网 · 同仁堂 活血止痛散 3g*10瓶",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/729694.html",
       "verified_at": "2026-12-08",
       "verified": true
     },
@@ -5906,6 +6010,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20000117",
+      "drug_id": "DRUG49ED7DDB55",
+      "drug_name": "强力枇杷胶囊",
+      "manufacturer": "江西药都樟树制药有限公司(国产)",
+      "strength": "0.3g*24粒",
+      "image": "assets/drug-images/Z20000117.webp",
+      "note": "药盒图 · 亮健好药网 · 药都  强力枇杷胶囊  0.3g*24粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/740207.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20000135",
       "drug_id": "DRUG8FA04AC919",
       "drug_name": "野苏胶囊",
@@ -6101,6 +6218,19 @@
       "verified": true,
       "manufacturer_checked_at": "2026-12-08",
       "manufacturer_source_url": "https://www.360lj.com/product/969946.html"
+    },
+    {
+      "approval_number": "国药准字Z20010126",
+      "drug_id": "DRUGC60012198B",
+      "drug_name": "儿泻康贴膜",
+      "manufacturer": "山西晋新双鹤药业有限责任公司(国产)",
+      "strength": "每张重0.23g",
+      "image": "assets/drug-images/Z20010126.webp",
+      "note": "药盒图 · 亮健好药网 · 达因 儿泻康贴膜 0.23g*3贴",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/724699.html",
+      "verified_at": "2026-12-08",
+      "verified": true
     },
     {
       "approval_number": "国药准字Z20010138",
@@ -7045,6 +7175,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20025699",
+      "drug_id": "DRUGD68DA1160E",
+      "drug_name": "九龙解毒胶囊",
+      "manufacturer": "贵州圣济堂制药有限公司(国产)",
+      "strength": "0.3g*24粒",
+      "image": "assets/drug-images/Z20025699.webp",
+      "note": "药盒图 · 亮健好药网 · 圣济堂 九龙解毒胶囊  0.3g*24片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/744349.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20025704",
       "drug_id": "DRUG7E6DEED604",
       "drug_name": "仙人掌胃康胶囊",
@@ -7667,6 +7810,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20026891",
+      "drug_id": "DRUG7A4FC9920F",
+      "drug_name": "薄荷通吸入剂",
+      "manufacturer": "广东泰恩康制药厂有限公司(国产)",
+      "strength": "0.97g",
+      "image": "assets/drug-images/Z20026891.webp",
+      "note": "药盒图 · 亮健好药网 · 五环牌 薄荷通吸入剂 0.97g",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/747423.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20027086",
       "drug_id": "DRUGAA684D989A",
       "drug_name": "胃乐新胶囊",
@@ -7822,6 +7978,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/719482.html",
       "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z20027964",
+      "drug_id": "DRUG06D3285E99",
+      "drug_name": "活血跌打丸",
+      "manufacturer": "南京同仁堂药业有限责任公司(国产)",
+      "strength": "36克",
+      "image": "assets/drug-images/Z20027964.webp",
+      "note": "药盒图 · 亮健好药网 · 同仁堂 活血跌打丸 36g",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/733049.html",
+      "verified_at": "2026-12-08",
       "verified": true
     },
     {
@@ -8033,6 +8202,19 @@
       "note": "药盒图 · 亮健好药网 · 蒙王 保利尔胶囊 0.3g*50粒",
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/733874.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z20030131",
+      "drug_id": "DRUG503E119A18",
+      "drug_name": "头风痛胶囊",
+      "manufacturer": "亚宝药业四川制药有限公司(国产)",
+      "strength": "每粒装0.5克，12粒/板，3板/盒。",
+      "image": "assets/drug-images/Z20030131.webp",
+      "note": "药盒图 · 亮健好药网 · 亚宝 头风痛胶囊 0.5g*12粒*3板",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/776208.html",
       "verified_at": "2026-12-08",
       "verified": true
     },
@@ -8677,6 +8859,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20050282",
+      "drug_id": "DRUG7154C474D0",
+      "drug_name": "消炎止咳胶囊",
+      "manufacturer": "贵州德良方佰仕特药业有限公司",
+      "strength": "0.35g*24粒/盒",
+      "image": "assets/drug-images/Z20050282.webp",
+      "note": "药盒图 · 亮健好药网 · 德良方 消炎止咳胶囊 0.35g*24粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/729189.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20050288",
       "drug_id": "DRUG10ABC1A1F7",
       "drug_name": "宣肺止嗽合剂",
@@ -9233,6 +9428,19 @@
       "manufacturer_source_url": "https://www.360lj.com/product/2474.html"
     },
     {
+      "approval_number": "国药准字Z20055156",
+      "drug_id": "DRUGE2DB920BDB",
+      "drug_name": "枇杷止咳颗粒",
+      "manufacturer": "贵州神奇药业有限公司(国产)",
+      "strength": "3g*9袋",
+      "image": "assets/drug-images/Z20055156.webp",
+      "note": "药盒图 · 亮健好药网 · 神奇 枇杷止咳颗粒  3g*9袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/731102.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20055157",
       "drug_id": "DRUGA7FF012DA5",
       "drug_name": "枇杷止咳胶囊",
@@ -9571,6 +9779,19 @@
       "note": "药盒图 · 亮健好药网 · 九方 葛酮通络胶囊 0.25g*12粒",
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/34272.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z20063043",
+      "drug_id": "DRUGC3C102048A",
+      "drug_name": "止咳平喘糖浆",
+      "manufacturer": "四川省通园制药有限公司(国产)",
+      "strength": "每瓶装100ml",
+      "image": "assets/drug-images/Z20063043.webp",
+      "note": "药盒图 · 亮健好药网 · 通园 止咳平喘糖浆 100ml",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/780353.html",
       "verified_at": "2026-12-08",
       "verified": true
     },
@@ -9955,6 +10176,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20080226",
+      "drug_id": "DRUG48C5A9673D",
+      "drug_name": "百合固金颗粒",
+      "manufacturer": "迪沙药业集团有限公司(国产)",
+      "strength": "每袋装9克",
+      "image": "assets/drug-images/Z20080226.webp",
+      "note": "药盒图 · 亮健好药网 · 迪沙 百合固金颗粒 9g*6袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/865572.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20080249",
       "drug_id": "DRUGBF68C54BE4",
       "drug_name": "葛根汤片",
@@ -10004,6 +10238,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/966036.html",
       "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z20080302",
+      "drug_id": "DRUGA96811BD57",
+      "drug_name": "感冒止咳胶囊",
+      "manufacturer": "广东万方制药有限公司(国产)",
+      "strength": "0.5g*12粒",
+      "image": "assets/drug-images/Z20080302.webp",
+      "note": "药盒图 · 亮健好药网 · 旺方  感冒止咳胶囊  0.5g*12粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/726386.html",
+      "verified_at": "2026-12-08",
       "verified": true
     },
     {
@@ -10891,6 +11138,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20090815",
+      "drug_id": "DRUG8453C7D4CB",
+      "drug_name": "川贝雪梨颗粒",
+      "manufacturer": "湖北襄阳隆中药业集团有限公司",
+      "strength": "10g*8袋",
+      "image": "assets/drug-images/Z20090815.webp",
+      "note": "药盒图 · 亮健好药网 · 葵花 川贝雪梨颗粒 10g*8袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/726628.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20090859",
       "drug_id": "DRUG2A4FC21A57",
       "drug_name": "山楂精降脂分散片",
@@ -11153,6 +11413,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z20113053",
+      "drug_id": "DRUG9EF0AF9BC6",
+      "drug_name": "寒喘祖帕颗粒",
+      "manufacturer": "新疆银朵兰维药股份有限公司",
+      "strength": "10g*6袋(银朵兰)",
+      "image": "assets/drug-images/Z20113053.webp",
+      "note": "药盒图 · 亮健好药网 · 银朵兰 寒喘祖帕颗粒（无蔗糖） 10g*6袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/734211.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z20120003",
       "drug_id": "DRUG45FC9C3469",
       "drug_name": "十味香鹿胶囊",
@@ -11176,6 +11449,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/26393.html",
       "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z20120006",
+      "drug_id": "DRUG4238CB9832",
+      "drug_name": "肿节风软胶囊",
+      "manufacturer": "贵州汇正制药有限责任公司",
+      "strength": "0.65g*18粒",
+      "image": "assets/drug-images/Z20120006.webp",
+      "note": "药盒图 · 亮健好药网 · 汇正 肿节风软胶囊 0.65g*18粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/183460.html",
+      "verified_at": "2026-12-08",
       "verified": true
     },
     {
@@ -11364,6 +11650,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z22021068",
+      "drug_id": "DRUG65EBD10D21",
+      "drug_name": "小儿金丹片",
+      "manufacturer": "长春人民药业集团有限公司",
+      "strength": "0.3g*24片",
+      "image": "assets/drug-images/Z22021068.webp",
+      "note": "药盒图 · 亮健好药网 · 老君炉 小儿金丹片 0.3g*24片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/733639.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z22021186",
       "drug_id": "DRUGB23EE71EC4",
       "drug_name": "康妇软膏",
@@ -11400,6 +11699,19 @@
       "note": "药盒图 · 亮健好药网 · 德济 血栓心脉宁胶囊 0.5g*12粒*4板",
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/774216.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z22021839",
+      "drug_id": "DRUGEE6748BEFB",
+      "drug_name": "活血理伤丸",
+      "manufacturer": "吉林吉春制药股份有限公司",
+      "strength": "6.5g*8丸",
+      "image": "assets/drug-images/Z22021839.webp",
+      "note": "药盒图 · 亮健好药网 · 吉春黄金 活血理伤丸 6.5g*8丸",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/738955.html",
       "verified_at": "2026-12-08",
       "verified": true
     },
@@ -11508,6 +11820,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z22025096",
+      "drug_id": "DRUGB5CF530E23",
+      "drug_name": "颈痛灵药酒",
+      "manufacturer": "吉林万通药业有限公司(国产)",
+      "strength": "250ml",
+      "image": "assets/drug-images/Z22025096.webp",
+      "note": "药盒图 · 亮健好药网 · 万通 颈痛灵药酒 250ml",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/725117.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z22025599",
       "drug_id": "DRUG11FCADAFE1",
       "drug_name": "治糜康栓",
@@ -11586,6 +11911,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z23020407",
+      "drug_id": "DRUG5014268D90",
+      "drug_name": "利胆排石片",
+      "manufacturer": "葵花药业集团(伊春)有限公司",
+      "strength": "80片(葵花)",
+      "image": "assets/drug-images/Z23020407.webp",
+      "note": "药盒图 · 亮健好药网 · 葵花  利胆排石片  80片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/720344.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z23020950",
       "drug_id": "DRUG5DDA361B9C",
       "drug_name": "小儿百部止咳糖浆",
@@ -11642,6 +11980,32 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z23021572",
+      "drug_id": "DRUGF555B53F0A",
+      "drug_name": "小儿暖脐膏",
+      "manufacturer": "哈尔滨力强药业",
+      "strength": "5g/张",
+      "image": "assets/drug-images/Z23021572.webp",
+      "note": "药盒图 · 亮健好药网 · 力强 小儿暖脐膏 5g*2贴",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/801853.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z23021649",
+      "drug_id": "DRUGC1A1F95743",
+      "drug_name": "补益活络丸",
+      "manufacturer": "黑龙江葵花药业股份有限公司",
+      "strength": "6g*10丸",
+      "image": "assets/drug-images/Z23021649.webp",
+      "note": "药盒图 · 亮健好药网 · 葵花 补益活络丸 6g*10丸",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/726456.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z23022121",
       "drug_id": "DRUG2DB980C6B2",
       "drug_name": "妇科止血灵",
@@ -11655,6 +12019,19 @@
       "verified": true,
       "manufacturer_checked_at": "2026-12-08",
       "manufacturer_source_url": "https://www.360lj.com/product/732403.html"
+    },
+    {
+      "approval_number": "国药准字Z23022172",
+      "drug_id": "DRUG23843652DC",
+      "drug_name": "小儿吐泻宁",
+      "manufacturer": "哈药集团世一堂制药厂(国产)",
+      "strength": "每袋装3g。",
+      "image": "assets/drug-images/Z23022172.webp",
+      "note": "药盒图 · 亮健好药网 · 哈药 小儿吐泻宁 3g*10袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/740277.html",
+      "verified_at": "2026-12-08",
+      "verified": true
     },
     {
       "approval_number": "国药准字Z31020051",
@@ -11777,6 +12154,19 @@
       "manufacturer_source_url": "https://www.360lj.com/product/740261.html"
     },
     {
+      "approval_number": "国药准字Z32021221",
+      "drug_id": "DRUGD8C9F25E61",
+      "drug_name": "云芝菌胶囊",
+      "manufacturer": "江苏神华药业有限公司",
+      "strength": "每粒装0.32g",
+      "image": "assets/drug-images/Z32021221.webp",
+      "note": "药盒图 · 亮健好药网 · 神华维康 云芝菌胶囊 0.32g*20粒",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/757272.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z33020174",
       "drug_id": "DRUG69FBF9EBA3",
       "drug_name": "养胃颗粒",
@@ -11844,6 +12234,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z35020044",
+      "drug_id": "DRUG61C848CD58",
+      "drug_name": "清感穿心莲片",
+      "manufacturer": "厦门中药厂有限公司(国产)",
+      "strength": "每片重0.26克(薄膜衣片)",
+      "image": "assets/drug-images/Z35020044.webp",
+      "note": "药盒图 · 亮健好药网 · 鼎炉 清感穿心莲片（薄膜衣） 0.26g*60片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/728842.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z35020197",
       "drug_id": "DRUG72E70572FF",
       "drug_name": "银蜜片",
@@ -11905,6 +12308,19 @@
       "note": "药盒图 · 亮健好药网 · 佑美 复方杏香兔耳风颗粒 9g*6袋",
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/731793.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z36020336",
+      "drug_id": "DRUG7765479412",
+      "drug_name": "化积口服液",
+      "manufacturer": "江西诚志永丰药业有限责任公司(国产)",
+      "strength": "10ml*6支",
+      "image": "assets/drug-images/Z36020336.webp",
+      "note": "药盒图 · 亮健好药网 · 润家化积口服液 10ml*6支",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/731032.html",
       "verified_at": "2026-12-08",
       "verified": true
     },
@@ -12003,6 +12419,19 @@
       "manufacturer_source_url": "https://www.360lj.com/product/744601.html"
     },
     {
+      "approval_number": "国药准字Z37020111",
+      "drug_id": "DRUG3711E42CBA",
+      "drug_name": "小儿消食片",
+      "manufacturer": "山东宏济堂制药集团有限公司(国产)",
+      "strength": "100片 0.3g*100片 0.3g*100片 0.3克×100片",
+      "image": "assets/drug-images/Z37020111.webp",
+      "note": "药盒图 · 亮健好药网 · 小儿消食片 0.3g*100片",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/843709.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z37020702",
       "drug_id": "DRUG5A012DEA11",
       "drug_name": "八珍益母膏",
@@ -12013,6 +12442,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/733800.html",
       "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z37020977",
+      "drug_id": "DRUG576D87CAB0",
+      "drug_name": "消糖灵胶囊",
+      "manufacturer": "烟台中亚医药保健酒有限公司",
+      "strength": "0.4g*12粒*2板",
+      "image": "assets/drug-images/Z37020977.webp",
+      "note": "药盒图 · 亮健好药网 · 中亚 消糖灵胶囊 0.4g*12粒*2板",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/750707.html",
+      "verified_at": "2026-12-08",
       "verified": true
     },
     {
@@ -12477,6 +12919,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z44020848",
+      "drug_id": "DRUG34364AB994",
+      "drug_name": "养阴清肺合剂",
+      "manufacturer": "广州白云山潘高寿药业股份有限公司(国产)",
+      "strength": "每瓶装150ml",
+      "image": "assets/drug-images/Z44020848.webp",
+      "note": "药盒图 · 亮健好药网 · 白云山 养阴清肺合剂 150ml",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/729702.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z44020867",
       "drug_id": "DRUGE4120A8434",
       "drug_name": "中风回春丸",
@@ -12486,6 +12941,19 @@
       "note": "药盒图 · 亮健好药网 · 敬修堂 中风回春丸 1.8g*9袋",
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/1249.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z44020927",
+      "drug_id": "DRUG8336F26C8A",
+      "drug_name": "小儿奇应丸",
+      "manufacturer": "广州白云山敬修堂药业股份有限公司",
+      "strength": "0.5g",
+      "image": "assets/drug-images/Z44020927.webp",
+      "note": "药盒图 · 亮健好药网 · 白云山 小儿奇应丸 0.5g",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/725135.html",
       "verified_at": "2026-12-08",
       "verified": true
     },
@@ -12816,6 +13284,19 @@
       "verified": true
     },
     {
+      "approval_number": "国药准字Z44023451",
+      "drug_id": "DRUGA7DFCAE020",
+      "drug_name": "橘红痰咳煎膏",
+      "manufacturer": "广州白云山和记黄埔中药有限公司(国产)",
+      "strength": "180g",
+      "image": "assets/drug-images/Z44023451.webp",
+      "note": "药盒图 · 亮健好药网 · 白云山 橘红痰咳煎膏 180g",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/724895.html",
+      "verified_at": "2026-12-08",
+      "verified": true
+    },
+    {
       "approval_number": "国药准字Z44023648",
       "drug_id": "DRUGA43009608C",
       "drug_name": "妇炎康片",
@@ -12984,6 +13465,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://m.360lj.com/product/picture/723829.html",
       "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z45021504",
+      "drug_id": "DRUGD04FE3319D",
+      "drug_name": "感冒咳嗽颗粒",
+      "manufacturer": "南宁市冠峰制药有限公司(国产)",
+      "strength": "10g*6袋",
+      "image": "assets/drug-images/Z45021504.webp",
+      "note": "药盒图 · 亮健好药网 · 冠峰  感冒咳嗽颗粒  10g*6小袋",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/735946.html",
+      "verified_at": "2026-12-08",
       "verified": true
     },
     {
@@ -13431,6 +13925,19 @@
       "source_name": "亮健好药网",
       "source_url": "https://www.360lj.com/product/737780.html",
       "verified_at": "2026-12-07",
+      "verified": true
+    },
+    {
+      "approval_number": "国药准字Z53020557",
+      "drug_id": "DRUGC1B52F6C27",
+      "drug_name": "香果健消片",
+      "manufacturer": "云南云河药业股份有限公司(国产)",
+      "strength": "12片*2板",
+      "image": "assets/drug-images/Z53020557.webp",
+      "note": "药盒图 · 亮健好药网 · 云河药业 香果健消片 12片*2板",
+      "source_name": "亮健好药网",
+      "source_url": "https://www.360lj.com/product/956308.html",
+      "verified_at": "2026-12-08",
       "verified": true
     },
     {
