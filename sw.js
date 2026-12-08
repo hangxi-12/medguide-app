@@ -1,9 +1,9 @@
-const CACHE_NAME = "medguide-pages-v74";
+const CACHE_NAME = "medguide-pages-v75";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=44",
-  "./app.js?v=69",
+  "./app.js?v=70",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
@@ -664,11 +664,23 @@ const SHELL = [
   "./assets/drug-images/Z62021126.webp",
 ];
 
+async function precacheAll(cache, urls) {
+  try {
+    await cache.addAll(urls);
+    return;
+  } catch (error) {
+    // 单张图失败不再让整个安装失败：改为分批容错写入
+  }
+  for (let i = 0; i < urls.length; i += 8) {
+    await Promise.all(urls.slice(i, i + 8).map((url) => cache.add(url).catch(() => {})));
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => precacheAll(cache, SHELL))
       .then(() => self.skipWaiting())
   );
 });
@@ -743,6 +755,7 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
 
 
 
