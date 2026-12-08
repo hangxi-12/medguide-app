@@ -1,4 +1,4 @@
-const CACHE_NAME = "medguide-pages-v86";
+const CACHE_NAME = "medguide-pages-v87";
 const CORE = [
   "./",
   "./index.html",
