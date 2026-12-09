@@ -23,7 +23,7 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.28.0";
+  var VERSION = "v1.29.0";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
