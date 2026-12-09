@@ -2,12 +2,12 @@
   "use strict";
 
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
-  var CDN_ROOT =
+  var CDN_PRIMARY =
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.25.0/";
+  var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.25.0/";
-  var DATA_MIRROR_URL = CDN_ROOT.replace(
-    "cdn.jsdelivr.net",
-    "fastly.jsdelivr.net"
-  ) + "data/drugs-index.json.gz";
+  var CDN_ROOT = CDN_PRIMARY;
+  var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
   var DATA_URL = IS_LOCAL
     ? "./data/drugs-index.json.gz"
     : CDN_ROOT + "data/drugs-index.json.gz";
@@ -23,8 +23,8 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
 
-  var VERSION = "v1.31.1";
-  var REV = "89";
+  var VERSION = "v1.31.2";
+  var REV = "90";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -2359,8 +2359,8 @@
   }
 
   function homeHtml() {
-    var drugCount = approvedRecords().length;
-    var supplementCount = approvedSupplements().length;
+    var drugCount = state.data ? approvedRecords().length : "—";
+    var supplementCount = state.supplements ? approvedSupplements().length : "—";
     var count = drugCount + supplementCount;
     var pending =
       (state.data && typeof state.data.pending_count === "number"
@@ -2407,7 +2407,7 @@
       '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、布洛芬…" value="' +
       escapeHtml(state.query) +
       '" />' +
-      '<button class="search-btn" type="submit">查</button>' +
+      '<button class="search-btn" type="submit"' + (state.loading ? " disabled" : "") + '>查</button>' +
       "</div>" +
       '<p class="multi-hint">多种药一起查：用顿号或逗号分开，只并列说明书，不判断同服。</p>' +
       '<div class="product-filter seg-row" role="group" aria-label="查哪类产品">' +
@@ -2516,7 +2516,7 @@
       '<div class="seg-row" aria-label="症状持续多久">' +
       durationOptions +
       "</div>" +
-      '<button class="search-btn wide" type="submit">看看怎么办</button>' +
+      '<button class="search-btn wide" type="submit"' + (state.loading ? " disabled" : "") + '>看看怎么办</button>' +
       '<p class="form-note">症状分诊只帮您判断轻重和就医时机，不是诊断，也不开处方。</p>';
 
     var symptomTiles = [
@@ -3783,7 +3783,7 @@
   }
 
   function viewHtml() {
-    if (state.loading) {
+    if (state.loading && state.view !== "home") {
       return (
         '<section class="empty-state"><div class="empty-icon">' +
         icon("book") +
@@ -3861,6 +3861,13 @@
 
   function handleSearch(event) {
     event.preventDefault();
+    if (!state.data) {
+      if (!state.loading) {
+        state.error = "药库还没加载好，请检查网络后刷新重试。";
+        render();
+      }
+      return;
+    }
     if (state.mode === "symptom") {
       handleSymptom();
       return;
