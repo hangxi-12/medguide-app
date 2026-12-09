@@ -1,4 +1,4 @@
-const CACHE_NAME = "medguide-pages-v91";
+const CACHE_NAME = "medguide-pages-v92";
 const CORE = [
   "./",
   "./index.html",
@@ -1406,7 +1406,35 @@ const DRUG_IMAGES = [
   "./assets/drug-images/Z10960044.webp",
   "./assets/drug-images/Z21020283.webp",
   "./assets/drug-images/H11021022.webp",
-  "./assets/drug-images/H20094042.webp"
+  "./assets/drug-images/H20094042.webp",
+  "./assets/drug-images/Z20080349.webp",
+  "./assets/drug-images/Z20050186.webp",
+  "./assets/drug-images/Z23020164.webp",
+  "./assets/drug-images/Z11020203.webp",
+  "./assets/drug-images/B20040036.webp",
+  "./assets/drug-images/B20020663.webp",
+  "./assets/drug-images/Z22022712.webp",
+  "./assets/drug-images/Z20060003.webp",
+  "./assets/drug-images/Z20025253.webp",
+  "./assets/drug-images/Z20100015.webp",
+  "./assets/drug-images/Z20003210.webp",
+  "./assets/drug-images/H20090022.webp",
+  "./assets/drug-images/Z20023328.webp",
+  "./assets/drug-images/S20020014.webp",
+  "./assets/drug-images/H20080620.webp",
+  "./assets/drug-images/H20033666.webp",
+  "./assets/drug-images/Z20040092.webp",
+  "./assets/drug-images/Z50020232.webp",
+  "./assets/drug-images/Z44020994.webp",
+  "./assets/drug-images/Z23022143.webp",
+  "./assets/drug-images/Z20049007.webp",
+  "./assets/drug-images/Z10890013.webp",
+  "./assets/drug-images/Z20010006.webp",
+  "./assets/drug-images/H32026011.webp",
+  "./assets/drug-images/Z37021387.webp",
+  "./assets/drug-images/Z22022570.webp",
+  "./assets/drug-images/Z10950057.webp",
+  "./assets/drug-images/H33020153.webp"
 ];
 
 // 首次安装只预缓存前 40 张常用药盒图，其余在浏览时按需缓存，避免首访装得太久
