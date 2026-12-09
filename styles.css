@@ -376,7 +376,7 @@ button {
   border-radius: 14px;
   background: var(--surface-soft);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   outline: 0;
 }
 
@@ -652,7 +652,7 @@ button {
   border-radius: 16px;
   background: #fff;
   color: var(--ink);
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.7;
   outline: 0;
   resize: vertical;
@@ -2861,7 +2861,7 @@ body {
   height: 52px;
   border: 1.5px solid var(--sky-line-soft);
   border-radius: 14px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .camera-btn {
@@ -3833,7 +3833,7 @@ body {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .plan-history {
@@ -4460,4 +4460,57 @@ body.viewer-open {
     width: 66px;
     height: 66px;
   }
+}
+
+.install-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(calc(100% - 24px), 640px);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(15 45 60 / 18%);
+}
+.install-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.install-copy strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.install-copy span {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.install-action {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sky-deep);
+  color: #fff;
+  font-size: 14px;
+}
+.install-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
 }

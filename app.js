@@ -22,13 +22,21 @@
   var DETAILS_FALLBACK_BASE = "./data/drug-details/";
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
-  var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.31.0";
+
+  var VERSION = "v1.31.1";
+  var REV = "89";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
   var STORAGE_RECENT_SYMPTOM = "medguide_recent_symptom_v1";
   var STORAGE_BOX_PHOTOS = "medguide_box_photos_v1";
+
+  // 历史遗留：全量药库索引约 9.5MB，从未成功写入 localStorage，启动时清理一次。
+  try {
+    window.localStorage.removeItem("medguide_public_data_v5");
+  } catch (error) {
+    // 清理失败不影响使用。
+  }
 
   var state = {
     data: null,
@@ -1359,37 +1367,7 @@
     );
   }
 
-  function readCache() {
-    try {
-      var raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.drugs || !Array.isArray(parsed.drugs.records)) {
-        return null;
-      }
-      return {
-        drugs: parsed.drugs,
-        supplements: parsed.supplements || emptySupplementData()
-      };
-    } catch (error) {
-      return null;
-    }
-  }
 
-  function saveCache(drugs, supplements) {
-    try {
-      localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({
-          saved_at: Date.now(),
-          drugs: drugs,
-          supplements: supplements || emptySupplementData()
-        })
-      );
-    } catch (error) {
-      // 存储失败不影响本次查询。
-    }
-  }
 
   function emptySupplementData() {
     return {
@@ -1427,8 +1405,7 @@
           }, 7000)
         : null;
       try {
-        var response = await fetch(urls[i] + "?v=" + Date.now(), {
-          cache: "no-store",
+        var response = await fetch(urls[i] + "?v=" + REV, {
           signal: controller ? controller.signal : undefined
         });
         if (!response.ok) {
@@ -1513,15 +1490,8 @@
 
   async function loadData() {
     var imagesPromise = loadDrugImages();
-    var cached = readCache();
     state.error = "";
-    if (cached) {
-      state.data = cached.drugs;
-      state.supplements = cached.supplements;
-      state.loading = false;
-    } else {
-      state.loading = true;
-    }
+    state.loading = true;
     render();
 
     try {
@@ -1533,8 +1503,7 @@
       for (var s = 0; s < supplementUrls.length; s += 1) {
         try {
           var supplementResponse = await fetch(
-            supplementUrls[s] + "?v=" + Date.now(),
-            { cache: "no-store" }
+            supplementUrls[s] + "?v=" + REV
           );
           if (!supplementResponse.ok) {
             throw new Error("HTTP " + supplementResponse.status);
@@ -1556,12 +1525,9 @@
       state.error = supplementError
         ? "保健食品库暂时没加载出来，先显示药品。"
         : "";
-      saveCache(state.data, state.supplements);
     } catch (error) {
       state.loading = false;
-      state.error = cached
-        ? "网络不好，当前显示上次保存的药库。"
-        : "药库加载失败，请检查网络后重试。";
+      state.error = "药库加载失败，请检查网络后重试。";
     }
     await imagesPromise;
     render();
@@ -1814,14 +1780,14 @@
     }
 
     var urls = [
-      DETAILS_BASE + shard + ".json?v=" + Date.now(),
-      DETAILS_FALLBACK_BASE + shard + ".json?v=" + Date.now()
+      DETAILS_BASE + shard + ".json?v=" + REV,
+      DETAILS_FALLBACK_BASE + shard + ".json?v=" + REV
     ];
     var payload = null;
     var lastError = null;
     for (var i = 0; i < urls.length; i += 1) {
       try {
-        var response = await fetch(urls[i], { cache: "no-store" });
+        var response = await fetch(urls[i]);
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
         }
@@ -5006,6 +4972,108 @@
     });
   }
 
+  var INSTALL_DISMISS_KEY = "medguide_install_dismissed_v1";
+  var INSTALL_VISIT_KEY = "medguide_visit_count_v1";
+  var deferredInstallPrompt = null;
+
+  function isStandaloneMode() {
+    return (
+      (window.matchMedia &&
+        window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  }
+
+  function readVisitCount() {
+    try {
+      return Number(window.localStorage.getItem(INSTALL_VISIT_KEY) || 0) || 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function bumpVisitCount() {
+    try {
+      window.localStorage.setItem(
+        INSTALL_VISIT_KEY,
+        String(readVisitCount() + 1)
+      );
+    } catch (error) {
+      // 记录失败不影响使用。
+    }
+  }
+
+  function installDismissed() {
+    try {
+      return window.localStorage.getItem(INSTALL_DISMISS_KEY) === "1";
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function dismissInstallBar() {
+    try {
+      window.localStorage.setItem(INSTALL_DISMISS_KEY, "1");
+    } catch (error) {
+      // 记录失败不影响关闭。
+    }
+    var bar = document.getElementById("install-bar");
+    if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+  }
+
+  function showInstallBar() {
+    if (document.getElementById("install-bar")) return;
+    if (isStandaloneMode() || installDismissed()) return;
+    if (readVisitCount() < 2) return;
+    if (!deferredInstallPrompt && !isIosDevice()) return;
+
+    var bar = document.createElement("div");
+    bar.className = "install-bar";
+    bar.id = "install-bar";
+    bar.innerHTML =
+      '<div class="install-copy"><strong>添加到主屏幕</strong><span>' +
+      (isIosDevice()
+        ? "点底部分享按钮 → 添加到主屏幕，下次一点就开"
+        : "下次一点就开，不用每次找网址") +
+      '</span></div><button type="button" class="install-action">' +
+      (isIosDevice() ? "知道了" : "添加") +
+      '</button><button type="button" class="install-close" aria-label="关闭">×</button>';
+    document.body.appendChild(bar);
+
+    var action = bar.querySelector(".install-action");
+    var close = bar.querySelector(".install-close");
+    if (close) close.addEventListener("click", dismissInstallBar);
+    if (action) {
+      action.addEventListener("click", function () {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome === "accepted") dismissInstallBar();
+            deferredInstallPrompt = null;
+          });
+        } else {
+          dismissInstallBar();
+        }
+      });
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    showInstallBar();
+  });
+
+  window.addEventListener("appinstalled", dismissInstallBar);
+
+  bumpVisitCount();
+  if (!isStandaloneMode() && (deferredInstallPrompt || isIosDevice())) {
+    window.setTimeout(showInstallBar, 2500);
+  }
   history.replaceState({ view: "home", payload: null }, "");
   loadData();
 })();
