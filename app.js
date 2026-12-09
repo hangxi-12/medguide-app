@@ -23,7 +23,7 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
   var CACHE_KEY = "medguide_public_data_v5";
-  var VERSION = "v1.26.0";
+  var VERSION = "v1.27.0";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -1060,6 +1060,110 @@
       '">' +
       typeLabel(record) +
       "</span>"
+    );
+  }
+
+  var XIAOHEI_RISK_ART = "./assets/xiaohei-stop-child.webp";
+  var XIAOHEI_SUPPLEMENT_ART = "./assets/xiaohei-hero-cut.webp";
+
+  function riskWarnings(record) {
+    var text = [
+      record && record.contraindications_label,
+      record && record.cautions_label
+    ]
+      .filter(Boolean)
+      .join("。");
+    var list = [];
+    var seen = {};
+    function add(key, label) {
+      if (seen[key]) return;
+      seen[key] = true;
+      list.push(label);
+    }
+    var riskWord = /禁用|忌用|慎用|不宜|避免使用|不建议|不要使用|禁止/;
+    text
+      .split(/[。；;\n]/)
+      .map(function (item) {
+        return String(item || "").trim();
+      })
+      .filter(Boolean)
+      .forEach(function (sentence) {
+        if (!riskWord.test(sentence)) return;
+        if (/孕妇|妊娠|备孕|哺乳/.test(sentence)) {
+          add("pregnant", "孕妇、备孕或哺乳期，先问医生");
+        }
+        if (/儿童|小儿|婴幼儿|新生儿|17岁以下/.test(sentence)) {
+          add("child", "儿童剂量和大人不一样，别按大人量减半");
+        }
+        if (/肝|肾/.test(sentence)) {
+          add("organ", "肝或肾功能不好，先问医生");
+        }
+        if (/高血压|糖尿病|心脏病|青光眼|前列腺|甲亢|甲状腺/.test(sentence)) {
+          add("chronic", "有高血压、糖尿病等基础病，先问医生");
+        }
+        if (/溃疡|出血|凝血|血小板/.test(sentence)) {
+          add("bleed", "有溃疡或出血倾向，先问医生");
+        }
+      });
+    if (
+      list.length &&
+      String((record && record.otc_status) || "").indexOf("处方药") !== -1
+    ) {
+      add("rx", "这是处方药，按医生开的量吃，别自己停");
+    }
+    return list;
+  }
+
+  function typeStripHtml(record) {
+    var type = recordType(record);
+    return (
+      '<div class="type-strip type-' +
+      type +
+      '">' +
+      (type === "supplement"
+        ? "保健食品 · 不是药，不能代替药物治疗疾病"
+        : "药品 · 按说明书或医嘱使用") +
+      "</div>"
+    );
+  }
+
+  function xiaoheiNoteHtml(record) {
+    if (recordType(record) === "supplement") {
+      var unsuitable = String((record && record.unsuitable) || "").trim();
+      return (
+        '<section class="xiaohei-note is-supplement">' +
+        '<img class="xiaohei-note-art" src="' +
+        XIAOHEI_SUPPLEMENT_ART +
+        '" alt="小黑坐在药箱上核对说明书" loading="lazy" />' +
+        '<div class="xiaohei-note-body">' +
+        "<strong>小黑提醒：这是保健食品，不是药</strong>" +
+        "<p>不能代替药物治疗疾病。" +
+        (unsuitable
+          ? "标签写的“不适宜人群”是：" + escapeHtml(unsuitable) + "。"
+          : "") +
+        "按标签的量吃，别超量，也别和同类营养素补充剂叠着吃。</p>" +
+        "</div></section>"
+      );
+    }
+    var warnings = riskWarnings(record);
+    if (!warnings.length) return "";
+    return (
+      '<section class="xiaohei-note is-risk">' +
+      '<img class="xiaohei-note-art" src="' +
+      XIAOHEI_RISK_ART +
+      '" alt="小黑举着停止牌站在药瓶前" loading="lazy" />' +
+      '<div class="xiaohei-note-body">' +
+      "<strong>小黑提醒：这盒药先看这几条</strong>" +
+      "<ul>" +
+      warnings
+        .slice(0, 4)
+        .map(function (item) {
+          return "<li>" + escapeHtml(item) + "</li>";
+        })
+        .join("") +
+      "</ul>" +
+      '<p class="xiaohei-note-foot">具体以说明书和医生、药师的话为准。</p>' +
+      "</div></section>"
     );
   }
 
@@ -2882,6 +2986,7 @@
       '<div id="result-root" class="' +
       (state.large ? "large-text" : "") +
       '">' +
+      typeStripHtml(payload.record) +
       '<section class="drug-card">' +
       '<div class="drug-visual">' +
       packagePhotoHtml(payload.record) +
@@ -2919,6 +3024,7 @@
       '<div class="summary-card"><strong>先看这一句</strong><p>' +
       escapeHtml(view.keyPoint) +
       "</p></div>" +
+      xiaoheiNoteHtml(payload.record) +
       '<ol class="sections">' +
       sections +
       "</ol>" +
@@ -2978,6 +3084,7 @@
       '<div id="result-root" class="' +
       (state.large ? "large-text" : "") +
       '">' +
+      typeStripHtml(payload.record) +
       '<section class="drug-card is-supplement">' +
       '<div class="drug-visual">' +
       packagePhotoHtml(payload.record) +
@@ -3015,6 +3122,7 @@
       '<div class="summary-card"><strong>先看这一句</strong><p>' +
       escapeHtml(view.keyPoint) +
       "</p></div>" +
+      xiaoheiNoteHtml(payload.record) +
       '<ol class="sections">' +
       sections +
       "</ol>" +

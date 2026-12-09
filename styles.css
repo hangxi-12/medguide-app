@@ -4335,3 +4335,129 @@ body.viewer-open {
     display: none;
   }
 }
+
+/* ---- v1.27.0 药品 / 保健食品 类型区分 + 小黑提醒 ---- */
+.type-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.type-strip::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.type-strip.type-drug {
+  border: 1px solid #b9dcc7;
+  background: #eef8f2;
+  color: #1f6b45;
+}
+
+.type-strip.type-supplement {
+  border: 1px solid #f0cf90;
+  background: #fff6e3;
+  color: #8a5300;
+}
+
+.xiaohei-note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px dashed #e2cdb2;
+  border-radius: 18px;
+  background: #fffdf7;
+}
+
+.xiaohei-note.is-risk {
+  border-color: #efc9be;
+  background: #fff8f6;
+}
+
+.xiaohei-note.is-supplement {
+  border-color: #efdcb6;
+  background: #fffdf4;
+}
+
+.xiaohei-note-art {
+  width: 84px;
+  height: 84px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.xiaohei-note-body {
+  min-width: 0;
+}
+
+.xiaohei-note-body strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: #3d2b16;
+}
+
+.xiaohei-note.is-risk .xiaohei-note-body strong {
+  color: #8d2f1e;
+}
+
+.xiaohei-note-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #5b4a35;
+}
+
+.xiaohei-note-body ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #5b3a32;
+}
+
+.xiaohei-note-body li + li {
+  margin-top: 2px;
+}
+
+.xiaohei-note-foot {
+  margin-top: 5px !important;
+  color: #8a7561 !important;
+  font-size: 12px !important;
+}
+
+.large-text .xiaohei-note-body strong {
+  font-size: 17px;
+}
+
+.large-text .xiaohei-note-body p,
+.large-text .xiaohei-note-body ul {
+  font-size: 15.5px;
+}
+
+@media (max-width: 380px) {
+  .xiaohei-note {
+    gap: 9px;
+    padding: 10px 11px;
+  }
+
+  .xiaohei-note-art {
+    width: 66px;
+    height: 66px;
+  }
+}
