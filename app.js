@@ -2,10 +2,14 @@
   "use strict";
 
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+  // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
     "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.25.0/";
   var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.25.0/";
+  var VERSION = "v1.31.3";
+  var REV = "91";
+  // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
   var DATA_URL = IS_LOCAL
@@ -23,8 +27,6 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
 
-  var VERSION = "v1.31.3";
-  var REV = "91";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";

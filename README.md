@@ -3,6 +3,20 @@
 这是患者端静态版，不依赖电脑、不需要填服务地址。
 网页和数据都放在 GitHub 仓库里；药品库用“索引 + 详情分片”，首页只加载检索索引，点开某条药时再取对应说明书分片。
 
+## 发版（v1.31.4 起）
+
+版本只改 `version.json`（`version` / `rev` / `dataTag`），其余六处由脚本生成，禁止手改：
+
+```powershell
+python tools/build.py --check     # 检查仓库是否与 version.json 一致
+python tools/release.py --dry-run # 只构建、跑数据与图片哈希校验，不提交
+python tools/release.py           # 正式发版：提交、push、等 Pages、全量 HEAD、截图、打 tag
+python tools/rollback.py --to v1.31.3 --dry-run  # 回滚演练
+```
+
+改了主数据（`data/` 或 `assets/drug-images/`）却没换 `dataTag`，`release.py` 会直接中止。
+回滚整棵树，不挑文件；新 `rev` 一定大于当前和目标的 rev，`CACHE_NAME` 随 `build.py` 一起换新。
+
 ## 当前版本
 
 v1.5：补上药盒实拍图和多品牌展示，详情页先看包装，再看说明书。
