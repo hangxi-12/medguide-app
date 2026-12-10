@@ -47,6 +47,9 @@ CACHE_RE = re.compile(r'(?P<prefix>const CACHE_NAME = "medguide-pages-v)(?P<rev>
 SW_CONCAT_RE = re.compile(r"CORE\.concat\(DRUG_IMAGES\.slice\(0, 40\)\)")
 SW_CONCAT_PLAIN = "CORE.concat(DRUG_IMAGES)"
 DRUG_IMAGE_LIMIT = 40
+# 历史遗留：v1.31.3 的 rev=91 对应线上已在用的 medguide-pages-v96。
+# 保持 +5 偏移，后续 rev 92 → v97，只增不减，避免复用旧 CACHE_NAME。
+CACHE_REV_OFFSET = 5
 
 
 def fail(message: str) -> "NoReturn":
@@ -125,8 +128,9 @@ def generate(version: dict) -> dict[str, str]:
         )
 
     sw_eol = detect_eol(sw_text)
+    cache_rev = version["rev"] + CACHE_REV_OFFSET
     new_sw, cache_hits = CACHE_RE.subn(
-        lambda m: m.group("prefix") + str(version["rev"]) + m.group("suffix"),
+        lambda m: m.group("prefix") + str(cache_rev) + m.group("suffix"),
         sw_text,
     )
     if cache_hits != 1:
