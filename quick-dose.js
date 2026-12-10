@@ -25,14 +25,19 @@
   };
   var NUM_SRC =
     "([0-9]+(?:\\s*[～~\\-—−―－至]\\s*[0-9]+)?|[一二三四五六七八九十两]+)";
+  var DOSE_NUM_SRC =
+    "([0-9]+(?:\\.[0-9]+)?(?:\\s*[～~\\-—−―－至]\\s*[0-9]+(?:\\.[0-9]+)?)?|[一二三四五六七八九十两]+)";
   var UNIT_SRC =
     "(片|粒|丸|袋|包|支|瓶|枚|贴|滴|喷|揿|毫升|ml|克|g|mg|微克|μg|µg)";
-  var RISKY = /儿童|小儿|婴儿|岁|公斤|kg|体重|首剂|首次|起始|维持|最大|不超过|过量|中毒|必要时|酌情|适量/;
+  var RISKY = /儿童|小儿|婴儿|岁|公斤|kg|体重|首剂|首次|起始|维持|最大|不超过|不得超过|最多|渐增|逐渐|递增|耐受|肾功能|肌酐|调整剂量|剂量调整|过量|中毒|必要时|酌情|适量/;
   var PEDIATRIC_NAME = /小儿|儿童|健儿|肥儿|婴儿|娃娃|宝宝/;
 
   function clean(value) {
     return String(value || "")
       .replace(ZERO_WIDTH, "")
+      .replace(/[０-９]/g, function (digit) {
+        return String(digit.charCodeAt(0) - 65296);
+      })
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -92,7 +97,7 @@
         "每" + normalizeNumber(match[1]) + "天" + normalizeNumber(match[2])
       );
     }
-    if (/隔日\\s*(?:一次|1次)/.test(text)) {
+    if (/隔日\s*(?:一次|1次)/.test(text)) {
       found.push("每2天1");
     }
     var unique = [];
@@ -128,12 +133,19 @@
     }
     if (!found.length) {
       var dose = new RegExp(
-        "(?:一次|每次|每晚)\\s*" + NUM_SRC + "\\s*" + UNIT_SRC,
+        "(?:一次|每次|每晚)\\s*(?:口服\\s*)?" + DOSE_NUM_SRC + "\\s*" + UNIT_SRC,
         "g"
       );
       while ((match = dose.exec(text))) {
-        var before = text.slice(Math.max(0, match.index - 8), match.index);
+        var before = text
+          .slice(Math.max(0, match.index - 8), match.index)
+          .split(/[。；;]/)
+          .pop();
+        var after = text.slice(dose.lastIndex);
         var phrase = match[0];
+        if (/^\s*[～~\-—−―－至]/.test(after)) {
+          continue;
+        }
         if (/最大|不超过|疗程|首剂|首次|起始/.test(before)) {
           continue;
         }

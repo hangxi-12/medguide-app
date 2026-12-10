@@ -25,11 +25,32 @@ const samples = [
 ];
 for (const key of samples) {
   const id = key.slice(0, 3);
-  const item = parsed.find(({ record }) => String(record.drug_id) === id);
+  const name = key.slice(4);
+  const item = parsed.find(({ record }) => String(record.drug_id) === id || record.drug_name === name);
   if (!item) continue;
   const r = item.result;
   console.log(id, item.record.drug_name, "=>", r.confident, r.doseValue, r.frequencyValue, r.lowReason);
 }
+
+const parserCases = [
+  ["全角数字", "口服。一次30ml，一日３次。", true, "30ml", "一天3次"],
+  ["小数剂量", "口服。一次0.5片，一日2次。", true, "0.5片", "一天2次"],
+  ["隔日一次", "每次1枚，隔日1次。", true, "1枚", "每2天1次"],
+  ["区间中间单位", "口服。一次3.1g～9.4g，一日1～2次。", false],
+  ["逐渐加量", "开始每次6.25~12.5mg,一日两次,按需要及耐受量渐增至50~200mg。", false],
+  ["最大剂量", "口服，一次0.6～1.5g，一次量不得超过3g，一日3次。", false],
+  ["多适应证剂量", "高脂血症：一次0.4～0.6g，一日3次。口腔溃疡：一次0.6g，一日3次。", false],
+  ["一次口服另一剂量", "成人一次0.75g，一日3次。治疗淋病:一次口服4.5g。", false]
+];
+let parserFailures = 0;
+for (const [name, text, confident, dose, frequency] of parserCases) {
+  const result = quick.build({ drug_name: "测试药", how_to_take_label: text });
+  const ok = result.confident === confident &&
+    (!confident || (result.doseValue === dose && result.frequencyValue === frequency));
+  console.log(ok ? "PASS" : "FAIL", name, "=>", result.doseValue, result.frequencyValue, result.lowReason);
+  if (!ok) parserFailures += 1;
+}
+if (parserFailures) process.exitCode = 1;
 
 const out = path.join(ROOT, "..", "用药说明-首屏高置信100条-js.csv");
 const pyCsv = path.join(ROOT, "..", "用药说明-首屏高置信100条.csv");

@@ -4,9 +4,9 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.25.0/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.26.0/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.25.0/";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.26.0/";
   var VERSION = "v1.31.5";
   var REV = "93";
   // @build:end
@@ -2140,7 +2140,7 @@
         title: "不适宜人群",
         content: valueOrPlaceholder(record.unsuitable)
       },
-      { title: "怎么吃", content: valueOrPlaceholder(record.usage) },
+      { title: "食用方法", content: valueOrPlaceholder(record.usage) },
       {
         title: "注意事项",
         content: valueOrPlaceholder(record.cautions)
@@ -3224,7 +3224,11 @@
       (state.large ? "large-text" : "") +
       '">' +
       typeStripHtml(payload.record) +
-      '<section class="drug-card is-supplement">' +
+      quickCardHtml(payload.record) +
+      '<details class="quick-details">' +
+      '<summary class="quick-expand"><span class="quick-expand-closed">展开完整说明</span><span class="quick-expand-open">收起完整说明</span></summary>' +
+      '<div class="detail-full">' +
+      '<section class="drug-card detail-card is-supplement">' +
       '<div class="drug-visual">' +
       packagePhotoHtml(payload.record) +
       "</div>" +
@@ -3288,7 +3292,7 @@
         : "") +
       '<p class="source-disclaimer">' +
       escapeHtml(view.disclaimer) +
-      "</p></section></div>"
+      "</p></section></div></details></div>"
     );
   }
 
