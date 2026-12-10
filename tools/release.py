@@ -121,14 +121,16 @@ def check_data_consistency() -> None:
 
 def s1_preflight() -> dict:
     log("[S1] 前置检查")
-    branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    branch = git("rev-parse", "--abbrev-ref", "HEAD", quiet=True).stdout.strip()
     if branch != "main":
         fail(f"必须在 main 分支发版，当前 {branch}")
-    status = git("status", "--porcelain").stdout.strip()
+    log(f"  分支 {branch}")
+    status = git("status", "--porcelain", quiet=True).stdout.strip()
     if status:
         fail("工作区不干净，先提交或还原：\n" + status)
-    if git("remote", "get-url", "origin", check=False).returncode != 0:
+    if git("remote", "get-url", "origin", check=False, quiet=True).returncode != 0:
         fail("没有 origin 远程")
+    log("  工作区干净，origin 可用")
     version = load_version()
     log(
         f"  当前 {version['version']} rev={version['rev']} "
@@ -137,12 +139,12 @@ def s1_preflight() -> dict:
 
     tags = [
         tag
-        for tag in git("tag", "--sort=-creatordate", "--list", "v*").stdout.split()
+        for tag in git("tag", "--sort=-creatordate", "--list", "v*", quiet=True).stdout.split()
         if re.fullmatch(r"v\d+\.\d+\.\d+", tag)
     ]
     if tags:
         last = tags[0]
-        old = git("show", f"{last}:version.json", check=False)
+        old = git("show", f"{last}:version.json", check=False, quiet=True)
         if old.returncode == 0:
             try:
                 old_version = json.loads(old.stdout)

@@ -126,6 +126,17 @@ try {
     );
     if (ready) break;
   }
+  const waitImages = () =>
+    evaluate(`(async () => {
+      const images = Array.from(document.images || []);
+      await Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+        setTimeout(resolve, 3000);
+      })));
+      return images.length;
+    })()`);
+  await waitImages();
   const home = await shot(path.join(outDir, `${version}-home.png`));
 
   await evaluate(`(() => {
@@ -142,6 +153,7 @@ try {
     "(() => { const b = document.querySelector('.choice-btn'); if (b) { b.click(); return true; } return false; })()"
   );
   await sleep(3000);
+  await waitImages();
   const detail = await shot(path.join(outDir, `${version}-detail.png`));
   console.log(
     JSON.stringify({ ok: true, ready, home, detail, url }, null, 2)
