@@ -23,8 +23,8 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
 
-  var VERSION = "v1.31.2";
-  var REV = "90";
+  var VERSION = "v1.31.3";
+  var REV = "91";
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -72,6 +72,7 @@
     recent: readJsonStore(STORAGE_RECENT, []),
     recentSymptom: readJsonStore(STORAGE_RECENT_SYMPTOM, null),
     boxPhotos: readJsonStore(STORAGE_BOX_PHOTOS, {}),
+    boxPhotoDrafts: {},
     drugImages: {}
   };
 
@@ -765,16 +766,51 @@
     }
   }
 
+  var storageWarned = false;
+
+  function warnStorage(message) {
+    if (storageWarned) return;
+    storageWarned = true;
+    window.setTimeout(function () {
+      window.alert(message);
+    }, 0);
+  }
+
+  function dropStoredBoxPhotos() {
+    try {
+      window.localStorage.removeItem(STORAGE_BOX_PHOTOS);
+    } catch (error) {
+      // 清理失败不阻断重试。
+    }
+    state.boxPhotos = {};
+  }
+
+  // 写入失败时先牺牲旧的药盒照片（它们最占空间、且不再新增），再明确告知用户。
+  function persistJson(key, value, label) {
+    if (writeJsonStore(key, value)) return true;
+    if (state.boxPhotos && Object.keys(state.boxPhotos).length) {
+      dropStoredBoxPhotos();
+      if (writeJsonStore(key, value)) {
+        warnStorage("本机空间不足，已清理旧药盒照片，这次修改保存成功。");
+        return true;
+      }
+    }
+    warnStorage(
+      "本机存储空间不足，这次没有保存" + (label ? "（" + label + "）" : "") + "。"
+    );
+    return false;
+  }
+
   function saveCabinet() {
-    writeJsonStore(STORAGE_CABINET, state.cabinet);
+    return persistJson(STORAGE_CABINET, state.cabinet, "药箱");
   }
 
   function savePlans() {
-    writeJsonStore(STORAGE_PLANS, state.plans);
+    return persistJson(STORAGE_PLANS, state.plans, "用药计划");
   }
 
   function saveRecent() {
-    writeJsonStore(STORAGE_RECENT, state.recent);
+    return persistJson(STORAGE_RECENT, state.recent, "最近查过");
   }
 
   function rememberRecent(record) {
@@ -790,7 +826,7 @@
   }
 
   function saveRecentSymptom() {
-    writeJsonStore(STORAGE_RECENT_SYMPTOM, state.recentSymptom);
+    return persistJson(STORAGE_RECENT_SYMPTOM, state.recentSymptom, "最近症状");
   }
 
   function rememberRecentSymptom(text, person, duration, title) {
@@ -975,10 +1011,20 @@
     return text || "说明书没写，请咨询药师";
   }
 
-  function savedBoxPhoto(record) {
+  function boxPhotoDraft(record) {
+    var id = recordId(record);
+    var value = id && state.boxPhotoDrafts ? state.boxPhotoDrafts[id] : "";
+    return /^(blob:|data:image\/)/i.test(String(value || "")) ? String(value) : "";
+  }
+
+  function storedBoxPhoto(record) {
     var id = recordId(record);
     var value = id && state.boxPhotos ? state.boxPhotos[id] : "";
     return /^data:image\//i.test(String(value || "")) ? String(value) : "";
+  }
+
+  function savedBoxPhoto(record) {
+    return boxPhotoDraft(record) || storedBoxPhoto(record);
   }
 
   function imageValue(record, key) {
@@ -1263,7 +1309,9 @@
   }
 
   function boxPhotoToolsHtml(record) {
-    var local = savedBoxPhoto(record);
+    var draft = boxPhotoDraft(record);
+    var stored = storedBoxPhoto(record);
+    var local = draft || stored;
     var isSupplement = recordType(record) === "supplement";
     return (
       '<div class="box-photo-tools">' +
@@ -1281,20 +1329,30 @@
           escapeHtml(recordId(record)) +
           '">移除</button>'
         : "") +
-      '<span class="box-photo-note">只在本机，不上传</span>' +
+      '<span class="box-photo-note">' +
+      (draft
+        ? "只用于本次对照，不会保存"
+        : stored
+          ? "之前保存的照片，仅在本机"
+          : "照片只用于对照，不会保存") +
+      "</span>" +
       "</div>"
     );
   }
 
   function packagePhotoHtml(record) {
     var src = imageValue(record, "front");
-    var local = savedBoxPhoto(record);
+    var draft = boxPhotoDraft(record);
+    var stored = storedBoxPhoto(record);
+    var local = draft || stored;
     var real = realImageFor(record);
     var isSupplement = recordType(record) === "supplement";
     if (src) {
-      var caption = local
-        ? escapeHtml("我拍的照片 · 只在本机")
-        : real
+      var caption = draft
+        ? escapeHtml("本次对照照片 · 不会保存 · 要留存请存到相册")
+        : stored
+          ? escapeHtml("之前保存的照片 · 仅在本机")
+          : real
           ? escapeHtml(
               String(real.entry.note || "药盒图 · 公开商品页").trim() +
                 " · 仅作识别"
@@ -4178,22 +4236,45 @@
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        var dataUrl = "";
+
+        function keepDraft(value) {
+          var previous = state.boxPhotoDrafts[id];
+          if (
+            previous &&
+            window.URL &&
+            URL.revokeObjectURL &&
+            /^blob:/i.test(previous)
+          ) {
+            URL.revokeObjectURL(previous);
+          }
+          state.boxPhotoDrafts[id] = value;
+          // 换新照片时顺手删掉这个药以前存下的 dataURL，腾出配额。
+          if (state.boxPhotos[id]) {
+            delete state.boxPhotos[id];
+            writeJsonStore(STORAGE_BOX_PHOTOS, state.boxPhotos);
+          }
+          render();
+        }
+
+        if (canvas.toBlob) {
+          canvas.toBlob(
+            function (blob) {
+              if (!blob) {
+                window.alert("照片处理失败，请换一张试试。");
+                return;
+              }
+              keepDraft(URL.createObjectURL(blob));
+            },
+            "image/jpeg",
+            0.82
+          );
+          return;
+        }
         try {
-          dataUrl = canvas.toDataURL("image/jpeg", 0.76);
+          keepDraft(canvas.toDataURL("image/jpeg", 0.76));
         } catch (error) {
           window.alert("照片处理失败，请换一张试试。");
-          return;
         }
-        var previous = state.boxPhotos[id];
-        state.boxPhotos[id] = dataUrl;
-        if (!writeJsonStore(STORAGE_BOX_PHOTOS, state.boxPhotos)) {
-          if (previous) state.boxPhotos[id] = previous;
-          else delete state.boxPhotos[id];
-          window.alert("本机存储空间不足，照片没有保存。可以先删掉其他药品照片再试。");
-          return;
-        }
-        render();
       };
       image.onerror = function () {
         window.alert("照片读取失败，请换一张试试。");
@@ -4538,7 +4619,17 @@
       setView("handoff", { symptom: true });
     } else if (action === "remove-box-photo") {
       var boxPhotoId = target.getAttribute("data-id");
-      if (boxPhotoId && state.boxPhotos[boxPhotoId]) {
+      if (!boxPhotoId) return;
+      if (state.boxPhotoDrafts[boxPhotoId]) {
+        var draftUrl = state.boxPhotoDrafts[boxPhotoId];
+        if (window.URL && URL.revokeObjectURL && /^blob:/i.test(draftUrl)) {
+          URL.revokeObjectURL(draftUrl);
+        }
+        delete state.boxPhotoDrafts[boxPhotoId];
+        render();
+        return;
+      }
+      if (state.boxPhotos[boxPhotoId]) {
         delete state.boxPhotos[boxPhotoId];
         writeJsonStore(STORAGE_BOX_PHOTOS, state.boxPhotos);
         render();
