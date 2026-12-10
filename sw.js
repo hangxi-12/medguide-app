@@ -3,6 +3,7 @@ const CORE = [
   "./",
   "./index.html",
   "./styles.css?v=92",
+  "./quick-dose.js?v=92",
   "./app.js?v=92",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",

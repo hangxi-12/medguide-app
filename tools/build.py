@@ -6,9 +6,10 @@
   1. app.js   VERSION
   2. app.js   CDN_PRIMARY / CDN_FALLBACK 的 @dataTag
   3. index.html  styles.css?v=rev
-  4. index.html  app.js?v=rev
-  5. sw.js    CACHE_NAME
-  6. sw.js    CORE 里 styles.css / app.js 的 query
+  4. index.html  quick-dose.js?v=rev
+  5. index.html  app.js?v=rev
+  6. sw.js    CACHE_NAME
+  7. sw.js    CORE 里 styles.css / quick-dose.js / app.js 的 query
 另外把 sw.js 的 DRUG_IMAGES 截到构建期固定 40 条（原来 1472 条只用前 40）。
 
 用法：
@@ -31,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_FILE = ROOT / "version.json"
 APP_FILE = ROOT / "app.js"
+QUICK_FILE = ROOT / "quick-dose.js"
 INDEX_FILE = ROOT / "index.html"
 SW_FILE = ROOT / "sw.js"
 
@@ -42,6 +44,7 @@ APP_BLOCK_RE = re.compile(
 SW_IMAGES_RE = re.compile(r"const DRUG_IMAGES = \[.*?\];", re.DOTALL)
 SW_IMAGE_ENTRY_RE = re.compile(r'"\./assets/drug-images/[^"]+\.webp"')
 APP_URL_RE = re.compile(r'(?P<prefix>\./app\.js\?v=)(?P<rev>\d+)')
+QUICK_URL_RE = re.compile(r'(?P<prefix>\./quick-dose\.js\?v=)(?P<rev>\d+)')
 CSS_URL_RE = re.compile(r'(?P<prefix>\./styles\.css\?v=)(?P<rev>\d+)')
 CACHE_RE = re.compile(r'(?P<prefix>const CACHE_NAME = "medguide-pages-v)(?P<rev>\d+)(?P<suffix>";)')
 SW_CONCAT_RE = re.compile(r"CORE\.concat\(DRUG_IMAGES\.slice\(0, 40\)\)")
@@ -104,6 +107,7 @@ def app_block(version: dict, eol: str) -> str:
 
 def generate(version: dict) -> dict[str, str]:
     app_text = read_text(APP_FILE)
+    quick_text = read_text(QUICK_FILE)
     index_text = read_text(INDEX_FILE)
     sw_text = read_text(SW_FILE)
 
@@ -118,13 +122,16 @@ def generate(version: dict) -> dict[str, str]:
     new_index, app_hits = APP_URL_RE.subn(
         lambda m: m.group("prefix") + str(version["rev"]), index_text
     )
+    new_index, quick_hits = QUICK_URL_RE.subn(
+        lambda m: m.group("prefix") + str(version["rev"]), new_index
+    )
     new_index, css_hits = CSS_URL_RE.subn(
         lambda m: m.group("prefix") + str(version["rev"]), new_index
     )
-    if (app_hits, css_hits) != (1, 1):
+    if (app_hits, quick_hits, css_hits) != (1, 1, 1):
         fail(
-            "index.html 里 app.js?v= / styles.css?v= 必须各一处，实际 "
-            f"{app_hits} / {css_hits}"
+            "index.html 里 app.js?v= / quick-dose.js?v= / styles.css?v= 必须各一处，实际 "
+            f"{app_hits} / {quick_hits} / {css_hits}"
         )
 
     sw_eol = detect_eol(sw_text)
@@ -141,10 +148,13 @@ def generate(version: dict) -> dict[str, str]:
     new_sw, sw_app_hits = APP_URL_RE.subn(
         lambda m: m.group("prefix") + str(version["rev"]), new_sw
     )
-    if (sw_css_hits, sw_app_hits) != (1, 1):
+    new_sw, sw_quick_hits = QUICK_URL_RE.subn(
+        lambda m: m.group("prefix") + str(version["rev"]), new_sw
+    )
+    if (sw_css_hits, sw_app_hits, sw_quick_hits) != (1, 1, 1):
         fail(
-            "sw.js CORE 里 styles.css?v= / app.js?v= 必须各一处，实际 "
-            f"{sw_css_hits} / {sw_app_hits}"
+            "sw.js CORE 里 styles.css?v= / app.js?v= / quick-dose.js?v= 必须各一处，实际 "
+            f"{sw_css_hits} / {sw_app_hits} / {sw_quick_hits}"
         )
 
     image_match = SW_IMAGES_RE.search(new_sw)
@@ -172,7 +182,12 @@ def generate(version: dict) -> dict[str, str]:
     if len(SW_IMAGE_ENTRY_RE.findall(SW_IMAGES_RE.search(new_sw).group(0))) != DRUG_IMAGE_LIMIT:
         fail("sw.js DRUG_IMAGES 生成后不是 40 条")
 
-    return {"app.js": new_app, "index.html": new_index, "sw.js": new_sw}
+    return {
+        "quick-dose.js": quick_text,
+        "app.js": new_app,
+        "index.html": new_index,
+        "sw.js": new_sw,
+    }
 
 
 def eol_join(lines: list[str], eol: str) -> str:
@@ -182,7 +197,7 @@ def eol_join(lines: list[str], eol: str) -> str:
 def syntax_check(contents: dict[str, str]) -> None:
     node = os.environ.get("NODE_BIN", "node")
     with tempfile.TemporaryDirectory(prefix="medguide-build-") as tmp:
-        for name in ("app.js", "sw.js"):
+        for name in ("quick-dose.js", "app.js", "sw.js"):
             path = Path(tmp) / name
             path.write_text(contents[name], encoding="utf-8", newline="")
             result = subprocess.run(

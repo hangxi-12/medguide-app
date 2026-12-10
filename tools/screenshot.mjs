@@ -14,6 +14,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
 const base = options.base || "https://hangxi-12.github.io/medguide-app/";
 const outDir = options.out || path.join(process.cwd(), "release-screenshots");
 const version = options.version || "dev";
+const query = options.query || "布洛芬";
 fs.mkdirSync(outDir, { recursive: true });
 
 const candidates = [
@@ -142,7 +143,7 @@ try {
   await evaluate(`(() => {
     const input = document.querySelector('#drug-name');
     if (!input) return false;
-    input.value = '布洛芬';
+    input.value = ${JSON.stringify(query)};
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const form = document.querySelector('#search-form');
     if (form && form.requestSubmit) form.requestSubmit();
@@ -155,8 +156,14 @@ try {
   await sleep(3000);
   await waitImages();
   const detail = await shot(path.join(outDir, `${version}-detail.png`));
+  await evaluate(
+    "(() => { const s = document.querySelector('.quick-expand'); if (s) { s.click(); return true; } return false; })()"
+  );
+  await sleep(1200);
+  await waitImages();
+  const detailOpen = await shot(path.join(outDir, `${version}-detail-open.png`));
   console.log(
-    JSON.stringify({ ok: true, ready, home, detail, url }, null, 2)
+    JSON.stringify({ ok: true, ready, home, detail, detailOpen, url }, null, 2)
   );
 } catch (error) {
   console.error("截图失败：" + (error?.message || error));

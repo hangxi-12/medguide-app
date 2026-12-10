@@ -32,6 +32,16 @@
   var STORAGE_RECENT = "medguide_recent_v1";
   var STORAGE_RECENT_SYMPTOM = "medguide_recent_symptom_v1";
   var STORAGE_BOX_PHOTOS = "medguide_box_photos_v1";
+  var STORAGE_LARGE = "medguide_large_v1";
+
+  function readLargePreference() {
+    try {
+      var value = window.localStorage.getItem(STORAGE_LARGE);
+      return value === null ? true : value === "1";
+    } catch (error) {
+      return true;
+    }
+  }
 
   // 历史遗留：全量药库索引约 9.5MB，从未成功写入 localStorage，启动时清理一次。
   try {
@@ -52,7 +62,7 @@
     person: "成人",
     duration: "今天",
     payload: null,
-    large: false,
+    large: readLargePreference(),
     photo: "",
     query: "",
     question: "",
@@ -2944,6 +2954,14 @@
     );
   }
 
+  function largeToggleHtml() {
+    return (
+      '<button class="nav-large" type="button" data-action="large" aria-pressed="' +
+      (state.large ? "true" : "false") +
+      '" title="大字模式">大字</button>'
+    );
+  }
+
   function detailToolsHtml(record) {
     var id = recordId(record);
     var isSupplement = recordType(record) === "supplement";
@@ -2980,6 +2998,95 @@
     );
   }
 
+  function quickDoseFor(record) {
+    var fallback = {
+      confident: false,
+      doseLabel: "一次用多少",
+      doseValue: "请按说明书",
+      frequencyLabel: "一天几次",
+      frequencyValue: "请按说明书",
+      timing: "",
+      lowReason: "unavailable"
+    };
+    if (
+      !window.MedQuickDose ||
+      typeof window.MedQuickDose.build !== "function"
+    ) {
+      return fallback;
+    }
+    var source = record;
+    if (recordType(record) === "supplement") {
+      source = {
+        drug_name: recordName(record),
+        how_to_take_label: record.usage || record.how_to_take_label || ""
+      };
+    }
+    try {
+      return window.MedQuickDose.build(source) || fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function quickRedFlag(record) {
+    var text = usefulLabel(record.red_flags);
+    if (!text) return "";
+    text = text.replace(/\s+/g, " ").trim();
+    var stop = text.search(/[。；;]/);
+    if (stop > 0 && stop < 52) text = text.slice(0, stop);
+    if (text.length > 52) text = text.slice(0, 52) + "…";
+    return (
+      '<div class="quick-alert"><strong>这些情况要马上就医</strong><p>' +
+      escapeHtml(text) +
+      "</p></div>"
+    );
+  }
+
+  function quickCardHtml(record) {
+    var quick = quickDoseFor(record);
+    var brand = brandLabel(record);
+    var meta = [brand, record.manufacturer].filter(Boolean).join(" · ");
+    var spec = [record.strength, record.dosage_form].filter(Boolean).join(" · ");
+    var valueClass = quick.confident ? "quick-value" : "quick-value fallback";
+    return (
+      '<section class="drug-card quick-card">' +
+      '<div class="quick-head">' +
+      '<div class="quick-thumb">' +
+      packageThumbHtml(record) +
+      "</div>" +
+      '<div class="quick-title">' +
+      (meta ? '<p class="quick-brand">' + escapeHtml(meta) + "</p>" : "") +
+      "<h2>" +
+      escapeHtml(recordName(record)) +
+      "</h2>" +
+      '<p class="quick-spec">' +
+      escapeHtml(spec || "规格未注明") +
+      "</p>" +
+      "</div></div>" +
+      '<div class="quick-grid">' +
+      '<div class="quick-row"><span class="quick-key">' +
+      escapeHtml(quick.doseLabel) +
+      '</span><strong class="' +
+      valueClass +
+      '">' +
+      escapeHtml(quick.doseValue) +
+      "</strong></div>" +
+      '<div class="quick-row"><span class="quick-key">' +
+      escapeHtml(quick.frequencyLabel) +
+      '</span><strong class="' +
+      valueClass +
+      '">' +
+      escapeHtml(quick.frequencyValue) +
+      "</strong></div>" +
+      "</div>" +
+      quickRedFlag(record) +
+      (quick.confident
+        ? ""
+        : '<p class="quick-fallback-note">这盒药的用法没有自动提取，展开就能看到说明书原文。</p>') +
+      "</section>"
+    );
+  }
+
   function resultHtml(payload) {
     if (recordType(payload.record) === "supplement") {
       return supplementResultHtml(payload);
@@ -3007,13 +3114,18 @@
       '<button class="back-btn" type="button" data-action="back">' +
       icon("arrowLeft") +
       "返回</button>" +
-      "<span>公开说明书</span>" +
-      "</div>" +
+      '<div class="result-nav-right"><span>公开说明书</span>' +
+      largeToggleHtml() +
+      "</div></div>" +
       '<div id="result-root" class="' +
       (state.large ? "large-text" : "") +
       '">' +
       typeStripHtml(payload.record) +
-      '<section class="drug-card">' +
+      quickCardHtml(payload.record) +
+      '<details class="quick-details">' +
+      '<summary class="quick-expand"><span class="quick-expand-closed">展开完整说明</span><span class="quick-expand-open">收起完整说明</span></summary>' +
+      '<div class="detail-full">' +
+      '<section class="drug-card detail-card">' +
       '<div class="drug-visual">' +
       packagePhotoHtml(payload.record) +
       "</div>" +
@@ -3078,7 +3190,7 @@
         : "") +
       '<p class="source-disclaimer">' +
       escapeHtml(view.disclaimer) +
-      "</p></section></div>"
+      "</p></section></div></details></div>"
     );
   }
 
@@ -3105,8 +3217,9 @@
       '<button class="back-btn" type="button" data-action="back">' +
       icon("arrowLeft") +
       "返回</button>" +
-      "<span>保健食品标签</span>" +
-      "</div>" +
+      '<div class="result-nav-right"><span>保健食品标签</span>' +
+      largeToggleHtml() +
+      "</div></div>" +
       '<div id="result-root" class="' +
       (state.large ? "large-text" : "") +
       '">' +
@@ -4677,11 +4790,25 @@
       speakResult();
     } else if (action === "large") {
       state.large = !state.large;
+      try {
+        window.localStorage.setItem(STORAGE_LARGE, state.large ? "1" : "0");
+      } catch (error) {
+        // 存不下也不影响本次切换。
+      }
       var root = document.getElementById("result-root");
       if (root) root.classList.toggle("large-text", state.large);
-      target.setAttribute("aria-pressed", state.large ? "true" : "false");
-      target.innerHTML =
-        icon("type") + (state.large ? "关闭大字" : "大字");
+      var largeButtons = document.querySelectorAll('[data-action="large"]');
+      for (var i = 0; i < largeButtons.length; i += 1) {
+        var largeButton = largeButtons[i];
+        largeButton.setAttribute(
+          "aria-pressed",
+          state.large ? "true" : "false"
+        );
+        if (largeButton.classList.contains("tool")) {
+          largeButton.innerHTML =
+            icon("type") + (state.large ? "关闭大字" : "大字");
+        }
+      }
     } else if (action === "clear-photo") {
       state.photo = "";
       render();

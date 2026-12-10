@@ -4514,3 +4514,213 @@ body.viewer-open {
   font-size: 20px;
   line-height: 1;
 }
+/* v1.31.5 首屏四字段：药名+规格 / 一次用多少 / 一天几次 / 红条 */
+.quick-card {
+  padding: 18px;
+  border-radius: 22px;
+  overflow: visible;
+}
+.quick-card::after {
+  display: none;
+}
+.quick-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.quick-thumb {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+}
+.quick-thumb .choice-photo {
+  width: 76px;
+  height: 76px;
+  flex-basis: 76px;
+  border-radius: 14px;
+}
+.quick-title {
+  min-width: 0;
+  flex: 1;
+}
+.quick-brand {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-card h2 {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: clamp(24px, 7.2vw, 32px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.quick-spec {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.quick-grid {
+  margin-top: 14px;
+  border-top: 1px solid var(--sky-line);
+}
+.quick-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sky-line);
+}
+.quick-key {
+  flex: none;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.quick-value {
+  color: var(--sky-deep);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: right;
+}
+.quick-value.fallback {
+  color: var(--soft);
+  font-size: 19px;
+  font-weight: 700;
+}
+.large-text .quick-value {
+  font-size: 29px;
+}
+.large-text .quick-value.fallback {
+  font-size: 21px;
+}
+.quick-alert {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-left: 4px solid var(--red);
+  border-radius: 4px 12px 12px 4px;
+  background: #fff5f4;
+  color: #7a2019;
+}
+.quick-alert strong {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+.quick-alert p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.large-text .quick-alert p {
+  font-size: 17px;
+}
+.quick-fallback-note {
+  margin: 11px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.quick-details {
+  margin-top: 12px;
+}
+.quick-expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1.5px dashed var(--sky-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--sky-deep);
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.quick-expand::-webkit-details-marker {
+  display: none;
+}
+.quick-expand::after {
+  content: "⌄";
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.quick-details[open] .quick-expand {
+  border-style: solid;
+  background: var(--sky-soft);
+}
+.quick-details[open] .quick-expand::after {
+  transform: rotate(180deg);
+}
+.quick-expand-open {
+  display: none;
+}
+.quick-details[open] .quick-expand-closed {
+  display: none;
+}
+.quick-details[open] .quick-expand-open {
+  display: inline;
+}
+.detail-full {
+  display: grid;
+  gap: 13px;
+  margin-top: 13px;
+}
+.detail-card {
+  margin: 0;
+}
+
+@media (max-width: 360px) {
+  .quick-card {
+    padding: 15px;
+  }
+  .quick-thumb,
+  .quick-thumb .choice-photo {
+    flex-basis: 64px;
+    width: 64px;
+    height: 64px;
+  }
+  .quick-key {
+    font-size: 14px;
+  }
+  .quick-value {
+    font-size: 22px;
+  }
+  .large-text .quick-value {
+    font-size: 25px;
+  }
+}
+
+
+.result-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-large {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--sky-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sky-deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+.nav-large[aria-pressed="true"] {
+  border-color: var(--sky-deep);
+  background: var(--sky-deep);
+  color: #fff;
+}
