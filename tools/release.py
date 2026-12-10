@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import http.client
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -29,9 +31,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_FILE = ROOT / "version.json"
 SITE = "https://hangxi-12.github.io/medguide-app"
+SITE_HOST = urllib.parse.urlparse(SITE).netloc
+SITE_PATH = urllib.parse.urlparse(SITE).path.rstrip("/")
 PAGES_TIMEOUT = 300
-HEAD_WORKERS = 16
+HEAD_WORKERS = 8
 SCREENSHOT_DIR = ROOT.parent / "用药说明-发布截图"
+_TLS = threading.local()
 
 
 def log(message: str) -> None:
@@ -277,22 +282,33 @@ def s7_pages(version: dict) -> None:
 
 
 def head_one(path: str) -> tuple[str, int | None, str]:
-    url = f"{SITE}/{urllib.parse.quote(path, safe='/')}"
+    url_path = SITE_PATH + "/" + urllib.parse.quote(path, safe="/")
     last_error = ""
     for attempt in range(3):
-        request = urllib.request.Request(
-            url, method="HEAD", headers={"User-Agent": "medguide-release/1.0"}
-        )
+        connection = getattr(_TLS, "connection", None)
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
-                return path, response.status, ""
-        except urllib.error.HTTPError as exc:
-            if exc.code == 404:
+            if connection is None:
+                connection = http.client.HTTPSConnection(SITE_HOST, timeout=15)
+                _TLS.connection = connection
+            connection.request(
+                "HEAD", url_path, headers={"User-Agent": "medguide-release/1.0"}
+            )
+            response = connection.getresponse()
+            response.read()
+            if response.status == 404:
                 return path, 404, "404"
-            last_error = f"HTTP {exc.code}"
-        except (urllib.error.URLError, TimeoutError) as exc:
-            last_error = str(exc)
-        time.sleep(1 + attempt)
+            if response.status == 200:
+                return path, 200, ""
+            last_error = f"HTTP {response.status}"
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+            try:
+                if connection is not None:
+                    connection.close()
+            except Exception:
+                pass
+            _TLS.connection = None
+        time.sleep(0.4 + attempt)
     return path, None, last_error
 
 
@@ -305,9 +321,13 @@ def s8_head() -> None:
     ]
     log(f"  仓库文件 {len(files)} 个")
     failures: list[str] = []
+    done = 0
     started = time.time()
     with concurrent.futures.ThreadPoolExecutor(max_workers=HEAD_WORKERS) as pool:
         for path, status, error in pool.map(head_one, files):
+            done += 1
+            if done % 250 == 0:
+                log(f"  已检查 {done}/{len(files)}")
             if status != 200:
                 failures.append(f"{path} → {status or error}")
     if failures:
