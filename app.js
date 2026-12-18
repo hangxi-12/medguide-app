@@ -5069,13 +5069,13 @@
   }
 
   function maybeAutoSpeak() {
-    if (state.view !== "detail" || !state.payload || !state.payload.record) return;
+    if (state.view !== "result" || !state.payload || !state.payload.record) return;
     var record = state.payload.record;
     var id = recordId(record);
     if (state.autoSpokenId === id) return;
     state.autoSpokenId = id;
     window.setTimeout(function () {
-      if (state.view !== "detail" || state.speaking) return;
+      if (state.view !== "result" || state.speaking) return;
       if (!document.getElementById("speak-btn")) return;
       speakResult(true);
     }, 320);
@@ -5084,7 +5084,7 @@
   function setView(view, payload) {
     state.view = view;
     state.payload = payload || null;
-    if (view !== "detail") state.autoSpokenId = "";
+    if (view !== "result") state.autoSpokenId = "";
     try {
       history.pushState({ view: view, payload: state.payload }, "");
     } catch (error) {
