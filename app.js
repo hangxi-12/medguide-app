@@ -7,8 +7,8 @@
     "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
   var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
-  var VERSION = "v1.31.13";
-  var REV = "101";
+  var VERSION = "v1.31.14";
+  var REV = "102";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
@@ -2552,11 +2552,14 @@
     var ocr = state.photoOcr || emptyPhotoOcr();
     if (ocr.status === "loading") {
       var pct = Math.max(0, Math.min(100, Number(ocr.progress) || 0));
+      var stage = ocr.stage || "正在识别照片里的药名";
       return (
         '<div id="photo-assist" class="photo-assist">' +
-        '<p class="camera-note photo-ocr-progress" aria-live="polite"><strong>正在识别照片里的药名… ' +
+        '<p class="camera-note photo-ocr-progress" aria-live="polite"><strong>' +
+        escapeHtml(stage) +
+        "… " +
         pct +
-        "%</strong><br />第一次使用需要下载本机识别包，照片不会上传。</p>" +
+        "%</strong><br />照片只在本机处理，不会上传；第一次使用需要下载识别包，之后会快很多。</p>" +
         "</div>"
       );
     }
@@ -2870,11 +2873,252 @@
     };
   }
 
+  var OCR_CDN_BASE =
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@v1.31.13/vendor/tesseract/";
+  var OCR_CORE_FILE = "tesseract-core-relaxedsimd-lstm.wasm.js";
+  var OCR_CORE_BYTES = 3905767;
+  var OCR_CORE_CACHE_KEY = "__medguide_ocr_core_relaxedsimd_lstm_v1";
+  var OCR_LANG_SPECS = [
+    { code: "chi_sim", bytes: 20006140, chunks: 6 },
+    { code: "eng", bytes: 2952873, chunks: 2 }
+  ];
+
+  function openOcrIdb() {
+    if (state.ocrDbPromise) return state.ocrDbPromise;
+    state.ocrDbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) {
+        reject(new Error("no indexedDB"));
+        return;
+      }
+      var request = window.indexedDB.open("keyval-store");
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains("keyval")) {
+          db.createObjectStore("keyval");
+        }
+      };
+      request.onsuccess = function () {
+        resolve(request.result);
+      };
+      request.onerror = function () {
+        state.ocrDbPromise = null;
+        reject(request.error || new Error("idb open failed"));
+      };
+    });
+    return state.ocrDbPromise;
+  }
+
+  function ocrIdbGet(key) {
+    return openOcrIdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var request = db
+          .transaction("keyval", "readonly")
+          .objectStore("keyval")
+          .get(key);
+        request.onsuccess = function () {
+          resolve(request.result);
+        };
+        request.onerror = function () {
+          reject(request.error || new Error("idb read failed"));
+        };
+      });
+    });
+  }
+
+  function ocrIdbPut(key, value) {
+    return openOcrIdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("keyval", "readwrite");
+        tx.objectStore("keyval").put(value, key);
+        tx.oncomplete = function () {
+          resolve();
+        };
+        tx.onerror = function () {
+          reject(tx.error || new Error("idb write failed"));
+        };
+        tx.onabort = function () {
+          reject(tx.error || new Error("idb write aborted"));
+        };
+      });
+    });
+  }
+
+  function ocrBytes(value) {
+    if (!value) return null;
+    if (value instanceof Uint8Array) return value;
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    if (ArrayBuffer.isView(value)) {
+      return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    }
+    return null;
+  }
+
+  async function fetchOcrRange(url, start, end, onBytes) {
+    var response = await fetch(url, {
+      headers: { Range: "bytes=" + start + "-" + end },
+      cache: "force-cache"
+    });
+    if (response.status !== 206) {
+      throw new Error("range fetch status " + response.status);
+    }
+    var buffer = await response.arrayBuffer();
+    var expected = end - start + 1;
+    if (buffer.byteLength !== expected) {
+      throw new Error("range length mismatch " + buffer.byteLength);
+    }
+    if (onBytes) onBytes(expected);
+    return new Uint8Array(buffer);
+  }
+
+  async function downloadOcrAsset(url, totalBytes, chunks, onLoaded) {
+    var count = Math.max(1, Number(chunks) || 1);
+    var chunkSize = Math.ceil(totalBytes / count);
+    var jobs = [];
+    var parts = [];
+    for (var i = 0; i < count; i += 1) {
+      var start = i * chunkSize;
+      var end = Math.min(totalBytes - 1, (i + 1) * chunkSize - 1);
+      if (start > end) break;
+      parts.push({ index: i, start: start, end: end });
+    }
+    try {
+      jobs = parts.map(function (part) {
+        return fetchOcrRange(url, part.start, part.end, onLoaded).then(
+          function (bytes) {
+            return { index: part.index, bytes: bytes };
+          }
+        );
+      });
+      var results = await Promise.all(jobs);
+      results.sort(function (a, b) {
+        return a.index - b.index;
+      });
+      var out = new Uint8Array(totalBytes);
+      var offset = 0;
+      results.forEach(function (item) {
+        out.set(item.bytes, offset);
+        offset += item.bytes.length;
+      });
+      if (offset !== totalBytes) throw new Error("assembled length mismatch");
+      return out;
+    } catch (error) {
+      if (onLoaded) onLoaded(-1);
+      var response = await fetch(url, { cache: "force-cache" });
+      if (!response.ok) throw new Error("ocr download failed " + response.status);
+      var full = new Uint8Array(await response.arrayBuffer());
+      if (full.length !== totalBytes) throw new Error("ocr asset size mismatch");
+      if (onLoaded) onLoaded(full.length);
+      return full;
+    }
+  }
+
+  async function gunzipOcrBytes(bytes) {
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("DecompressionStream unavailable");
+    }
+    var input = new Blob([bytes]);
+    var stream = input.stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function ensureOcrAssets(token, onProgress) {
+    var loaded = { core: 0, chi_sim: 0, eng: 0 };
+    var weights = { core: OCR_CORE_BYTES, chi_sim: 20006140, eng: 2952873 };
+    var totalWeight = weights.core + weights.chi_sim + weights.eng;
+    function report() {
+      if (token !== state.photoOcrToken) return;
+      var sum = 0;
+      Object.keys(loaded).forEach(function (key) {
+        sum += Math.max(0, Math.min(weights[key], loaded[key]));
+      });
+      onProgress(Math.min(60, Math.round((sum / totalWeight) * 60)));
+    }
+    var coreCached = ocrBytes(await ocrIdbGet(OCR_CORE_CACHE_KEY).catch(function () { return null; }));
+    var chiCached = ocrBytes(await ocrIdbGet("./chi_sim.traineddata").catch(function () { return null; }));
+    var engCached = ocrBytes(await ocrIdbGet("./eng.traineddata").catch(function () { return null; }));
+    if (coreCached) loaded.core = weights.core;
+    if (chiCached) loaded.chi_sim = weights.chi_sim;
+    if (engCached) loaded.eng = weights.eng;
+    report();
+
+    var corePromise = coreCached
+      ? Promise.resolve(coreCached)
+      : downloadOcrAsset(
+          OCR_CDN_BASE + "core/" + OCR_CORE_FILE,
+          OCR_CORE_BYTES,
+          3,
+          function (bytes) {
+            if (bytes < 0) loaded.core = 0;
+            else loaded.core += bytes;
+            report();
+          }
+        ).then(function (bytes) {
+          return ocrIdbPut(OCR_CORE_CACHE_KEY, bytes.slice().buffer)
+            .catch(function () {})
+            .then(function () {
+              return bytes;
+            });
+        });
+    var chiPromise = chiCached
+      ? Promise.resolve(chiCached)
+      : downloadOcrAsset(
+          OCR_CDN_BASE + "lang/chi_sim.traineddata.gz",
+          20006140,
+          6,
+          function (bytes) {
+            if (bytes < 0) loaded.chi_sim = 0;
+            else loaded.chi_sim += bytes;
+            report();
+          }
+        )
+          .then(function (gz) {
+            return gunzipOcrBytes(gz);
+          })
+          .then(function (raw) {
+            return ocrIdbPut("./chi_sim.traineddata", raw)
+              .catch(function () {})
+              .then(function () {
+                return raw;
+              });
+          });
+    var engPromise = engCached
+      ? Promise.resolve(engCached)
+      : downloadOcrAsset(
+          OCR_CDN_BASE + "lang/eng.traineddata.gz",
+          2952873,
+          2,
+          function (bytes) {
+            if (bytes < 0) loaded.eng = 0;
+            else loaded.eng += bytes;
+            report();
+          }
+        )
+          .then(function (gz) {
+            return gunzipOcrBytes(gz);
+          })
+          .then(function (raw) {
+            return ocrIdbPut("./eng.traineddata", raw)
+              .catch(function () {})
+              .then(function () {
+                return raw;
+              });
+          });
+
+    var results = await Promise.all([corePromise, chiPromise, engPromise]);
+    if (token !== state.photoOcrToken) return null;
+    onProgress(62);
+    var coreBlobUrl = URL.createObjectURL(
+      new Blob([results[0]], { type: "application/javascript" })
+    );
+    return { coreBlobUrl: coreBlobUrl };
+  }
+
   async function runPhotoOcr(token) {
     if (token !== state.photoOcrToken || !state.photo) return;
     state.photoOcr = {
       status: "loading",
       progress: 0,
+      stage: "正在准备识别组件",
       text: "",
       candidates: [],
       approval: "",
@@ -2882,28 +3126,43 @@
     };
     updatePhotoOcrPanel();
     var worker = null;
-    var passBase = 25;
+    var assets = null;
+    var passBase = 68;
     try {
       await loadOcrScript();
       if (token !== state.photoOcrToken) return;
+      assets = await ensureOcrAssets(token, function (pct) {
+        if (token !== state.photoOcrToken) return;
+        state.photoOcr.progress = Math.max(state.photoOcr.progress, pct);
+        state.photoOcr.stage = "第一次使用，正在下载本机识别包（照片不会上传）";
+        updatePhotoOcrPanel();
+      });
+      if (!assets || token !== state.photoOcrToken) return;
       var base = new URL("vendor/tesseract/", document.baseURI).href;
+      state.photoOcr.stage = "正在启动本机识别";
+      state.photoOcr.progress = Math.max(state.photoOcr.progress, 63);
+      updatePhotoOcrPanel();
       worker = await window.Tesseract.createWorker("chi_sim+eng", 1, {
         workerPath: base + "worker.min.js",
-        corePath: base + "core",
-        langPath: base + "lang",
+        corePath: assets.coreBlobUrl + "#ocr-core.js",
+        langPath: OCR_CDN_BASE + "lang",
+        cachePath: ".",
+        cacheMethod: "write",
         gzip: true,
         logger: function (message) {
           if (token !== state.photoOcrToken || !message) return;
           if (message.status === "loading language traineddata") {
+            state.photoOcr.stage = "正在加载识别数据";
             state.photoOcr.progress = Math.max(
               state.photoOcr.progress,
-              Math.round((message.progress || 0) * 20)
+              Math.min(67, 63 + Math.round((message.progress || 0) * 4))
             );
             updatePhotoOcrPanel();
           } else if (message.status === "recognizing text") {
+            state.photoOcr.stage = "正在识别照片里的文字";
             state.photoOcr.progress = Math.max(
               state.photoOcr.progress,
-              Math.min(95, passBase + Math.round((message.progress || 0) * 22))
+              Math.min(98, passBase + Math.round((message.progress || 0) * 10))
             );
             updatePhotoOcrPanel();
           }
@@ -2919,7 +3178,7 @@
       var texts = [];
       for (var i = 0; i < modes.length; i += 1) {
         if (token !== state.photoOcrToken) return;
-        passBase = 25 + i * 24;
+        passBase = 68 + i * 10;
         var canvas = makePhotoOcrCanvas(img, modes[i]);
         var result = await worker.recognize(canvas);
         texts.push(String((result && result.data && result.data.text) || ""));
@@ -2930,6 +3189,7 @@
       state.photoOcr = {
         status: "done",
         progress: 100,
+        stage: "",
         text: combined,
         candidates: extracted.candidates,
         approval: extracted.approval,
@@ -2941,6 +3201,7 @@
       state.photoOcr = {
         status: "error",
         progress: 0,
+        stage: "",
         text: "",
         candidates: [],
         approval: "",
@@ -2951,6 +3212,13 @@
       if (worker) {
         try {
           await worker.terminate();
+        } catch (error) {
+          // 忽略清理异常。
+        }
+      }
+      if (assets && assets.coreBlobUrl) {
+        try {
+          URL.revokeObjectURL(assets.coreBlobUrl);
         } catch (error) {
           // 忽略清理异常。
         }
