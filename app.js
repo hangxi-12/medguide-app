@@ -7,8 +7,8 @@
     "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
   var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
-  var VERSION = "v1.31.15";
-  var REV = "103";
+  var VERSION = "v1.31.16";
+  var REV = "104";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
@@ -2646,22 +2646,56 @@
     }
     if (state.ocrScriptPromise) return state.ocrScriptPromise;
     state.ocrScriptPromise = new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = "vendor/tesseract/tesseract.min.js";
-      script.async = true;
-      script.onload = function () {
-        if (window.Tesseract && typeof window.Tesseract.createWorker === "function") {
-          resolve();
-        } else {
-          state.ocrScriptPromise = null;
-          reject(new Error("ocr script missing"));
-        }
-      };
-      script.onerror = function () {
+      var sources = [
+        ocrUrl("tesseract.min.js", 0),
+        "vendor/tesseract/tesseract.min.js"
+      ];
+      var sourceIndex = 0;
+      var settled = false;
+      function finishError(message) {
+        if (settled) return;
+        settled = true;
         state.ocrScriptPromise = null;
-        reject(new Error("ocr script failed"));
-      };
-      (document.head || document.body).appendChild(script);
+        reject(new Error(message));
+      }
+      function tryNext() {
+        if (settled) return;
+        if (sourceIndex >= sources.length) {
+          finishError("ocr script failed");
+          return;
+        }
+        var script = document.createElement("script");
+        var finished = false;
+        var timer = window.setTimeout(function () {
+          if (finished || settled) return;
+          finished = true;
+          sourceIndex += 1;
+          tryNext();
+        }, 12000);
+        script.src = sources[sourceIndex];
+        script.async = true;
+        script.onload = function () {
+          if (finished) return;
+          finished = true;
+          window.clearTimeout(timer);
+          if (window.Tesseract && typeof window.Tesseract.createWorker === "function") {
+            settled = true;
+            resolve();
+          } else {
+            sourceIndex += 1;
+            tryNext();
+          }
+        };
+        script.onerror = function () {
+          if (finished) return;
+          finished = true;
+          window.clearTimeout(timer);
+          sourceIndex += 1;
+          tryNext();
+        };
+        (document.head || document.body).appendChild(script);
+      }
+      tryNext();
     });
     return state.ocrScriptPromise;
   }
