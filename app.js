@@ -7,8 +7,8 @@
     "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
   var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
-  var VERSION = "v1.31.14";
-  var REV = "102";
+  var VERSION = "v1.31.15";
+  var REV = "103";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
@@ -2873,8 +2873,14 @@
     };
   }
 
-  var OCR_CDN_BASE =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@v1.31.13/vendor/tesseract/";
+  var OCR_CDN_PATH =
+    "/gh/hangxi-12/medguide-app@v1.31.13/vendor/tesseract/";
+  var OCR_MIRRORS = [
+    "https://cdn.jsdelivr.net",
+    "https://fastly.jsdelivr.net",
+    "https://gcore.jsdelivr.net",
+    "https://testingcf.jsdelivr.net"
+  ];
   var OCR_CORE_FILE = "tesseract-core-relaxedsimd-lstm.wasm.js";
   var OCR_CORE_BYTES = 3905767;
   var OCR_CORE_CACHE_KEY = "__medguide_ocr_core_relaxedsimd_lstm_v1";
@@ -2882,6 +2888,12 @@
     { code: "chi_sim", bytes: 20006140, chunks: 6 },
     { code: "eng", bytes: 2952873, chunks: 2 }
   ];
+
+  function ocrUrl(relativePath, hostIndex) {
+    var hosts = OCR_MIRRORS;
+    var host = hosts[((hostIndex || 0) % hosts.length + hosts.length) % hosts.length];
+    return host + OCR_CDN_PATH + relativePath;
+  }
 
   function openOcrIdb() {
     if (state.ocrDbPromise) return state.ocrDbPromise;
@@ -2953,43 +2965,99 @@
     return null;
   }
 
-  async function fetchOcrRange(url, start, end, onBytes) {
-    var response = await fetch(url, {
-      headers: { Range: "bytes=" + start + "-" + end },
-      cache: "force-cache"
-    });
-    if (response.status !== 206) {
-      throw new Error("range fetch status " + response.status);
+  async function fetchOcrRange(url, start, end, timeoutMs) {
+    var controller = new AbortController();
+    var timer = window.setTimeout(function () {
+      controller.abort();
+    }, timeoutMs || 15000);
+    try {
+      var response = await fetch(url, {
+        headers: { Range: "bytes=" + start + "-" + end },
+        signal: controller.signal
+      });
+      if (response.status !== 206) {
+        throw new Error("range fetch status " + response.status);
+      }
+      var buffer = await response.arrayBuffer();
+      var expected = end - start + 1;
+      if (buffer.byteLength !== expected) {
+        throw new Error("range length mismatch " + buffer.byteLength);
+      }
+      return new Uint8Array(buffer);
+    } finally {
+      window.clearTimeout(timer);
     }
-    var buffer = await response.arrayBuffer();
-    var expected = end - start + 1;
-    if (buffer.byteLength !== expected) {
-      throw new Error("range length mismatch " + buffer.byteLength);
-    }
-    if (onBytes) onBytes(expected);
-    return new Uint8Array(buffer);
   }
 
-  async function downloadOcrAsset(url, totalBytes, chunks, onLoaded) {
+  async function fetchOcrChunkWithMirrors(relativePath, start, end, seed) {
+    var lastError = null;
+    var attempts = OCR_MIRRORS.length * 2;
+    for (var attempt = 0; attempt < attempts; attempt += 1) {
+      var hostIndex = (seed + attempt) % OCR_MIRRORS.length;
+      try {
+        return await fetchOcrRange(
+          ocrUrl(relativePath, hostIndex),
+          start,
+          end,
+          15000
+        );
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error("ocr chunk failed");
+  }
+
+  async function fetchOcrFullWithMirrors(relativePath, totalBytes) {
+    var lastError = null;
+    for (var attempt = 0; attempt < OCR_MIRRORS.length; attempt += 1) {
+      var controller = new AbortController();
+      var timer = window.setTimeout(function () {
+        controller.abort();
+      }, 60000);
+      try {
+        var response = await fetch(ocrUrl(relativePath, attempt), {
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("ocr download status " + response.status);
+        var full = new Uint8Array(await response.arrayBuffer());
+        if (full.length !== totalBytes) {
+          throw new Error("ocr asset size mismatch");
+        }
+        window.clearTimeout(timer);
+        return full;
+      } catch (error) {
+        lastError = error;
+        window.clearTimeout(timer);
+      }
+    }
+    throw lastError || new Error("ocr full download failed");
+  }
+
+  async function downloadOcrAsset(relativePath, totalBytes, chunks, onLoaded) {
     var count = Math.max(1, Number(chunks) || 1);
     var chunkSize = Math.ceil(totalBytes / count);
-    var jobs = [];
-    var parts = [];
+    var tasks = [];
     for (var i = 0; i < count; i += 1) {
       var start = i * chunkSize;
       var end = Math.min(totalBytes - 1, (i + 1) * chunkSize - 1);
       if (start > end) break;
-      parts.push({ index: i, start: start, end: end });
+      tasks.push({ index: i, start: start, end: end });
     }
     try {
-      jobs = parts.map(function (part) {
-        return fetchOcrRange(url, part.start, part.end, onLoaded).then(
-          function (bytes) {
-            return { index: part.index, bytes: bytes };
-          }
-        );
-      });
-      var results = await Promise.all(jobs);
+      var results = await Promise.all(
+        tasks.map(function (task) {
+          return fetchOcrChunkWithMirrors(
+            relativePath,
+            task.start,
+            task.end,
+            task.index
+          ).then(function (bytes) {
+            if (onLoaded) onLoaded(bytes.length);
+            return { index: task.index, bytes: bytes };
+          });
+        })
+      );
       results.sort(function (a, b) {
         return a.index - b.index;
       });
@@ -3003,10 +3071,7 @@
       return out;
     } catch (error) {
       if (onLoaded) onLoaded(-1);
-      var response = await fetch(url, { cache: "force-cache" });
-      if (!response.ok) throw new Error("ocr download failed " + response.status);
-      var full = new Uint8Array(await response.arrayBuffer());
-      if (full.length !== totalBytes) throw new Error("ocr asset size mismatch");
+      var full = await fetchOcrFullWithMirrors(relativePath, totalBytes);
       if (onLoaded) onLoaded(full.length);
       return full;
     }
@@ -3044,7 +3109,7 @@
     var corePromise = coreCached
       ? Promise.resolve(coreCached)
       : downloadOcrAsset(
-          OCR_CDN_BASE + "core/" + OCR_CORE_FILE,
+          "core/" + OCR_CORE_FILE,
           OCR_CORE_BYTES,
           3,
           function (bytes) {
@@ -3062,7 +3127,7 @@
     var chiPromise = chiCached
       ? Promise.resolve(chiCached)
       : downloadOcrAsset(
-          OCR_CDN_BASE + "lang/chi_sim.traineddata.gz",
+          "lang/chi_sim.traineddata.gz",
           20006140,
           6,
           function (bytes) {
@@ -3084,7 +3149,7 @@
     var engPromise = engCached
       ? Promise.resolve(engCached)
       : downloadOcrAsset(
-          OCR_CDN_BASE + "lang/eng.traineddata.gz",
+          "lang/eng.traineddata.gz",
           2952873,
           2,
           function (bytes) {
@@ -3143,9 +3208,9 @@
       state.photoOcr.progress = Math.max(state.photoOcr.progress, 63);
       updatePhotoOcrPanel();
       worker = await window.Tesseract.createWorker("chi_sim+eng", 1, {
-        workerPath: base + "worker.min.js",
+        workerPath: ocrUrl("worker.min.js", 0),
         corePath: assets.coreBlobUrl + "#ocr-core.js",
-        langPath: OCR_CDN_BASE + "lang",
+        langPath: ocrUrl("lang", 0),
         cachePath: ".",
         cacheMethod: "write",
         gzip: true,
