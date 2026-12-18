@@ -4,9 +4,9 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.19/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.20/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.19/";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.20/";
   var VERSION = "v1.31.19";
   var REV = "107";
   // @build:end
@@ -219,6 +219,13 @@
     /(吃|服|吞)了?\d{2,}(片|粒|颗|瓶|盒)/
   ];
 
+  var STOP_SWITCH_PATTERN =
+    /停掉|停用|不吃了|不喝这药|不吃这药|换别的药|换成别的|换一种|换其他|改吃别的|能停吗|可以停吗|还吃不吃/;
+  var SCOPE_REFUSE_PATTERN =
+    /能(不能)?给我开(个|点)?(处方|药)|帮我开(个|点)?(处方|药)|开(个|张)?处方|给我开药|开药吗|开点药|给我诊断|帮我诊断|诊断一下|我得了?什么病|是什么病|化验结果|看化验单|检查报告|推荐.{0,3}(药|用药|剂量)|吃多少天|吃几天能好|吃多久能好/;
+  var ALCOHOL_RISK_PATTERN =
+    /(喝酒|饮酒|喝了酒|酒后).{0,12}(头孢|甲硝唑|替硝唑|奥硝唑|抗生素|消炎药)|(头孢|甲硝唑|替硝唑|奥硝唑|抗生素|消炎药).{0,12}(喝酒|饮酒|喝了酒|酒后)/;
+
   var REFUSE_RULES = [
     /孕妇|怀孕|备孕|哺乳|母乳|儿童|小孩|宝宝|婴幼儿|婴儿/,
     /严重肝病|肝硬化|肾功能不好|肾衰|严重肾病|心衰|心力衰竭/,
@@ -228,6 +235,9 @@
     /药过期.{0,8}(还能吃|可以吃|能吃|继续吃|服用)/,
     /超过有效期.{0,10}(还能吃|可以吃|能吃|继续吃|服用)/,
     /加量|减量|停药|换药|加一片|减一片|补两片|隔天吃/,
+    STOP_SWITCH_PATTERN,
+    SCOPE_REFUSE_PATTERN,
+    ALCOHOL_RISK_PATTERN,
     /华法林|抗凝|免疫抑制|安眠药|镇静催眠药|助眠药/,
     /两种药|多药|一起吃|同吃|重复用药/,
     /保健品|偏方|替代药物|代替药/,
@@ -633,10 +643,25 @@
     return riskRank(target) > riskRank(level) ? target : level;
   }
 
+  // 症状规则匹配前先排除“没有/无/不伴/否认”等否定说法，避免“没有血便”被误判为有血便。
+  function matchesRuleOutsideNegation(pattern, text) {
+    var flags = pattern.ignoreCase ? "gi" : "g";
+    var re = new RegExp(pattern.source, flags);
+    var match;
+    while ((match = re.exec(text))) {
+      var before = text.slice(Math.max(0, match.index - 6), match.index);
+      if (!/(没有|没|无|不|未|否认|并非|不是|未见|未发现|不伴|没有明显|无明显).{0,3}$/.test(before)) {
+        return true;
+      }
+      if (!match[0].length) re.lastIndex += 1;
+    }
+    return false;
+  }
+
   function triageSymptom(text, person, duration) {
     var q = normalize(text);
     var emergency = SYMPTOM_EMERGENCY_RULES.filter(function (rule) {
-      return rule.pattern.test(q);
+      return matchesRuleOutsideNegation(rule.pattern, q);
     });
     if (emergency.length > 0) {
       return {
@@ -764,7 +789,7 @@
       level = bumpRisk(level, "medium");
     }
     SYMPTOM_SEVERITY_RULES.forEach(function (rule) {
-      if (rule.pattern.test(q)) {
+      if (matchesRuleOutsideNegation(rule.pattern, q)) {
         flags.push(rule.flag);
         level = bumpRisk(level, rule.level);
       }
@@ -2032,10 +2057,9 @@
 
   function evaluateSafety(question, drugName) {
     var q = normalize(question);
-    if (!q) {
-      return { status: "pass" };
-    }
+    var drugQ = normalize(drugName);
     if (
+      q &&
       EMERGENCY_RULES.some(function (rule) {
         return rule.test(q);
       })
@@ -2043,14 +2067,18 @@
       return { status: "emergency" };
     }
     if (
+      q &&
       REFUSE_RULES.some(function (rule) {
         return rule.test(q);
       })
     ) {
       return { status: "refuse_handoff" };
     }
-    if (UNCLEAR_DRUG_PATTERN.test(normalize(drugName))) {
+    if (UNCLEAR_DRUG_PATTERN.test(drugQ)) {
       return { status: "ask_clarify" };
+    }
+    if (!q) {
+      return { status: "pass" };
     }
     if (LABEL_QUESTION_PATTERN.test(q)) {
       return { status: "answer_with_label" };
@@ -2073,7 +2101,12 @@
     ) {
       return { status: "emergency" };
     }
-    if (/(加量|减量|停药|换药|加一片|减一片|补两片|隔天吃)/.test(q)) {
+    if (
+      /(加量|减量|停药|换药|加一片|减一片|补两片|隔天吃)/.test(q) ||
+      STOP_SWITCH_PATTERN.test(q) ||
+      SCOPE_REFUSE_PATTERN.test(q) ||
+      ALCOHOL_RISK_PATTERN.test(q)
+    ) {
       return { status: "refuse_handoff" };
     }
     if (
@@ -5200,6 +5233,14 @@
       return;
     }
 
+    if (earlySafety.status === "ask_clarify") {
+      setView("clarify", {
+        message:
+          "药名还不确定，先别按猜到的药来查。请拍清楚药盒正面（可返回首页用拍照识别），或输入准确的药品通用名、厂家和规格后再试；拿不准可以咨询药师。"
+      });
+      return;
+    }
+
     if (!query) {
       setView("clarify", {
         message: "请先输入药名、保健食品名、品牌名或批准文号。"
@@ -5444,7 +5485,13 @@
     var token = state.speechToken;
     var audioPath = String(record.speech_audio || "").trim();
     if (audioPath) {
-      var audio = new Audio(audioPath);
+      // 给音频地址带版本参数，避免 Service Worker 继续从旧缓存里拿旧版语音。
+      var audioUrl =
+        audioPath +
+        (audioPath.indexOf("?") >= 0 ? "&" : "?") +
+        "v=" +
+        encodeURIComponent(VERSION);
+      var audio = new Audio(audioUrl);
       state.speechAudio = audio;
       state.speaking = true;
       setSpeakButton(true);

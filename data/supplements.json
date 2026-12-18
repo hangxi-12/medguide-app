@@ -34,7 +34,8 @@
       "quick_dose_value": "1～3片",
       "quick_frequency_label": "一天几次",
       "quick_frequency_value": "一天1次",
-      "quick_timing": "咀嚼或吞服；按标签用量，不要超量。"
+      "quick_timing": "咀嚼或吞服；按标签用量，不要超量。",
+      "speech_audio": "audio/supplements/SUP201.mp3"
     },
     {
       "supplement_id": "SUP202",
@@ -959,7 +960,8 @@
       "quick_dose_value": "2片",
       "quick_frequency_label": "一天几次",
       "quick_frequency_value": "一天2次",
-      "quick_timing": "吞服；不宜超过推荐量。"
+      "quick_timing": "吞服；不宜超过推荐量。",
+      "speech_audio": "audio/supplements/SUP236.mp3"
     },
     {
       "supplement_id": "SUP237",
@@ -1541,7 +1543,8 @@
       "quick_dose_value": "1片",
       "quick_frequency_label": "一天几次",
       "quick_frequency_value": "一天1次",
-      "quick_timing": "睡前30分钟，咀嚼食用或吞服。"
+      "quick_timing": "睡前30分钟，咀嚼食用或吞服。",
+      "speech_audio": "audio/supplements/SUP258.mp3"
     },
     {
       "supplement_id": "SUP259",
