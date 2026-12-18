@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-18",
   "approved_count": 15,
   "pending_count": 0,
   "library_note": "公开说明书整理，具体以手中药盒说明书为准",
@@ -36,7 +36,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG101.mp3"
     },
     {
       "drug_id": "DRUG102",
@@ -69,7 +70,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG102.mp3"
     },
     {
       "drug_id": "DRUG103",
@@ -102,7 +104,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG103.mp3"
     },
     {
       "drug_id": "DRUG104",
@@ -135,7 +138,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG104.mp3"
     },
     {
       "drug_id": "DRUG105",
@@ -168,7 +172,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG105.mp3"
     },
     {
       "drug_id": "DRUG106",
@@ -201,7 +206,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG106.mp3"
     },
     {
       "drug_id": "DRUG107",
@@ -234,7 +240,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG107.mp3"
     },
     {
       "drug_id": "DRUG108",
@@ -267,7 +274,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG108.mp3"
     },
     {
       "drug_id": "DRUG109",
@@ -300,7 +308,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG109.mp3"
     },
     {
       "drug_id": "DRUG110",
@@ -333,7 +342,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG110.mp3"
     },
     {
       "drug_id": "DRUG111",
@@ -366,7 +376,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG111.mp3"
     },
     {
       "drug_id": "DRUG112",
@@ -399,7 +410,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG112.mp3"
     },
     {
       "drug_id": "DRUG113",
@@ -432,7 +444,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG113.mp3"
     },
     {
       "drug_id": "DRUG114",
@@ -465,7 +478,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG114.mp3"
     },
     {
       "drug_id": "DRUG115",
@@ -498,7 +512,8 @@
       "review_level": "public_label",
       "demo": false,
       "product_type": "drug",
-      "approval_number_type": "国药准字"
+      "approval_number_type": "国药准字",
+      "speech_audio": "audio/drugs/DRUG115.mp3"
     }
   ]
 }

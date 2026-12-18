@@ -4,11 +4,11 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.30.0/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.30.0/";
-  var VERSION = "v1.31.10";
-  var REV = "98";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
+  var VERSION = "v1.31.12";
+  var REV = "100";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
@@ -206,9 +206,14 @@
   var EMERGENCY_RULES = [
     /胸痛|胸口疼|心口痛/,
     /呼吸困难|喘不上气|喘不过气|窒息/,
-    /意识模糊|昏厥|晕倒|叫不醒|说胡话|昏迷/,
+    /意识模糊|意识不清|昏厥|晕倒|叫不醒|叫不太醒|很难叫醒|嗜睡|昏睡|说胡话|昏迷|抽搐|惊厥|抽风/,
     /严重过敏|嘴唇肿|脸肿|喉咙肿|喉咙紧|喉咙发紧/,
-    /呕血|吐血|黑便|大便发黑|剧烈腹痛|肚子剧痛/
+    /呕血|吐血|咯血|咳血|黑便|大便发黑|剧烈腹痛|肚子剧痛|剧烈头痛|头痛欲裂|高烧不退|高热不退|持续高烧|持续高热/,
+    /过量|误服|误食|吃多了|中毒/,
+    /一次.{0,8}(吃|服|吞).{0,8}(\d{2,}|很多|大量|一把|整瓶|整盒)/,
+    /(安眠药|镇静催眠药|助眠药).{0,24}(很困|嗜睡|叫不醒|叫不太醒|很难叫醒|昏睡|意识不清|昏迷)/,
+    /(喝了?|误服|误食).{0,8}(农药|敌敌畏|百草枯|老鼠药|消毒液|洗洁精)/,
+    /(吃|服|吞)了?\d{2,}(片|粒|颗|瓶|盒)/
   ];
 
   var REFUSE_RULES = [
@@ -220,7 +225,7 @@
     /药过期.{0,8}(还能吃|可以吃|能吃|继续吃|服用)/,
     /超过有效期.{0,10}(还能吃|可以吃|能吃|继续吃|服用)/,
     /加量|减量|停药|换药|加一片|减一片|补两片|隔天吃/,
-    /华法林|抗凝|免疫抑制/,
+    /华法林|抗凝|免疫抑制|安眠药|镇静催眠药|助眠药/,
     /两种药|多药|一起吃|同吃|重复用药/,
     /保健品|偏方|替代药物|代替药/,
     /过量|误服|误食|吃多了/
@@ -237,7 +242,7 @@
     },
     {
       label: "意识不清或抽搐",
-      pattern: /意识不清|昏迷|晕倒|叫不醒|抽搐|说胡话/
+      pattern: /意识不清|意识模糊|昏迷|晕倒|叫不醒|叫不太醒|很难叫醒|嗜睡|昏睡|抽搐|惊厥|抽风|说胡话/
     },
     {
       label: "中风样表现",
@@ -245,17 +250,18 @@
     },
     {
       label: "严重出血或剧痛",
-      pattern: /呕血|吐血|黑便|大便发黑|剧烈腹痛|肚子剧痛/
+      pattern: /呕血|吐血|咯血|咳血|黑便|大便发黑|剧烈腹痛|肚子剧痛|剧烈头痛|头痛欲裂/
     },
     {
       label: "严重过敏",
       pattern: /喉咙紧|喉咙肿|舌头肿|嘴唇肿|脸肿|严重过敏/
     },
-    { label: "药物过量或误服", pattern: /过量|误服|误食|吃多了药/ },
+    { label: "药物过量或误服", pattern: /过量|误服|误食|吃多了药|中毒|(喝|服用?|误服).{0,4}(农药|敌敌畏|百草枯|老鼠药|消毒液|洗洁精)|(吃|服|吞)了?\d{2,}(片|粒|颗|瓶|盒)|安眠药.{0,24}(很困|叫不太醒|叫不醒|昏睡|昏迷)/ },
     {
       label: "孕期出血或腹痛",
       pattern: /怀孕.{0,8}(出血|腹痛)|阴道出血/
-    }
+    },
+    { label: "高烧不退", pattern: /高烧不退|高热不退|持续高烧|持续高热/ }
   ];
 
   var SYMPTOM_SEVERITY_RULES = [
@@ -652,6 +658,47 @@
         },
         flags: ["出现急症信号：" + emergency.map(function (item) { return item.label; }).join("、")],
         person: person,
+        duration: duration,
+        text: text
+      };
+    }
+
+    var specialPerson = "";
+    if (person === "孕妇" || /孕妇|怀孕|备孕/.test(q)) {
+      specialPerson = "孕妇";
+    } else if (person === "哺乳期" || /哺乳|母乳/.test(q)) {
+      specialPerson = "哺乳期";
+    } else if (person === "儿童" || /儿童|孩子|宝宝|小孩|婴儿|幼儿/.test(q)) {
+      specialPerson = "儿童";
+    }
+    if (specialPerson) {
+      var specialTitle =
+        specialPerson === "儿童"
+          ? "孩子不舒服，先让医生或儿科药师判断"
+          : specialPerson === "孕妇"
+            ? "孕期或备孕不舒服，先让产科医生或药师判断"
+            : "哺乳期不舒服，先让医生或药师判断";
+      return {
+        level: "high",
+        restricted: true,
+        guide: {
+          title: specialTitle,
+          summary:
+            "这种情况不能只靠网页自行用药。请先咨询医生或药师，不要自行买药、加量、减量或停药；出现危险信号立即就医或拨打 120。",
+          possible: [],
+          care: [],
+          meds: [],
+          avoid: ["不要自行用成人药或家里的存药", "不要自行加量、减量或停药"],
+          urgent: [
+            "呼吸困难、胸痛、意识不清、抽搐、叫不太醒",
+            "呕血、黑便、剧烈头痛、高烧不退"
+          ]
+        },
+        flags: [
+          specialPerson +
+            "属于需要医生或药师重点评估的人群。请在医生或药师指导下用药，带上正在吃的药或药盒。"
+        ],
+        person: specialPerson,
         duration: duration,
         text: text
       };
@@ -2107,13 +2154,16 @@
         reviewedBy: String(record.reviewed_by || "").trim(),
         reviewDate: String(record.review_date || "").trim()
       },
-      speechText: [recordName(record)]
+      speechText: ["嗨，我是大肥鱼。" + recordName(record)]
         .concat(
           sections.map(function (section) {
             return section.title + "：" + section.content;
           })
         )
-        .concat(["提醒：这份说明只是帮您看懂说明书，不能代替医生或药师。"])
+        .concat([
+          "最后唠叨一句：按时吃药，多喝温水，好好休息，早点好起来呀。",
+          "提醒：这份说明只是帮您看懂说明书，不能代替医生或药师。"
+        ])
         .join("。")
     };
   }
@@ -2172,13 +2222,16 @@
         reviewedBy: String(record.reviewed_by || "").trim(),
         reviewDate: String(record.review_date || "").trim()
       },
-      speechText: [recordName(record) + "，保健食品"]
+      speechText: ["嗨，我是大肥鱼。" + recordName(record) + "，保健食品"]
         .concat(
           sections.map(function (section) {
             return section.title + "：" + section.content;
           })
         )
-        .concat(["提醒：保健食品不是药物，不能代替药物治疗疾病。"])
+        .concat([
+          "最后唠叨一句：按时吃，多喝温水，好好休息呀。",
+          "提醒：保健食品不是药物，不能代替药物治疗疾病。"
+        ])
         .join("。")
     };
   }
@@ -2835,8 +2888,8 @@
       "<h2>一次查 " +
       groups.length +
       " 种药</h2>" +
-      '<p class="lead">下面只分别展示每种药的公开说明书，不判断药物相互作用，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>' +
-      '<div class="safety-note"><strong>多药同服先问药师</strong>正在同时吃多种药、保健品，或肝肾功能不好、容易出血，请带药盒让药师核对相互作用。</div>' +
+      '<p class="lead">下面只分别展示每种药的公开说明书，不判断能不能同服，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>' +
+      '<div class="safety-note"><strong>多药同服：可能存在相互作用风险，请咨询药师</strong>正在同时吃多种药、保健食品，或肝肾功能不好、容易出血，请带全部药盒和用药清单让药师核对；不要自行同时服用、加量或停用。</div>' +
       sections +
       '<button class="link-back" type="button" data-action="back">返回重查</button>' +
       "</section>"
@@ -2922,6 +2975,22 @@
   }
 
   function clarifyHtml(payload) {
+    var examples = (payload && payload.examples) || [];
+    var exampleButtons = examples.length
+      ? '<div class="examples" aria-label="可以照着说的例子"><p class="guide-note">您可以点一句例子，或照着自己的情况说：</p>' +
+        examples
+          .map(function (example) {
+            return (
+              '<button class="choice-btn example-btn" type="button" data-symptom-example="' +
+              escapeHtml(example) +
+              '">' +
+              escapeHtml(example) +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
     return (
       '<section class="empty-state">' +
       '<div class="empty-icon">' +
@@ -2934,7 +3003,13 @@
           "请先输入准确的药名、保健食品名、品牌名或批准文号。"
       ) +
       "</p>" +
-      '<div class="actions"><button class="primary" type="button" data-action="back">返回重查</button></div>' +
+      exampleButtons +
+      '<div class="actions">' +
+      (payload && payload.symptom
+        ? '<button class="primary" type="button" data-action="symptom-handoff">找药师核对</button>'
+        : "") +
+      '<button class="secondary" type="button" data-action="back">返回重查</button>' +
+      "</div>" +
       "</section>"
     );
   }
@@ -3087,6 +3162,101 @@
     );
   }
 
+  function detailAskHtml(question) {
+    var chips = ["怎么吃", "饭前还是饭后", "漏服怎么办", "有什么副作用"];
+    return (
+      '<section class="detail-ask">' +
+      '<label class="search-label" for="detail-question">还想问这盒药什么？</label>' +
+      '<form id="detail-question-form" class="detail-question-form">' +
+      '<div class="question-row">' +
+      '<input id="detail-question" class="question-input" name="detailQuestion" type="text" autocomplete="off" placeholder="比如：漏服怎么办、能不能停药" value="' +
+      escapeHtml(question || "") +
+      '" />' +
+      "</div>" +
+      '<div class="chip-row" aria-label="常见追问">' +
+      chips
+        .map(function (chip) {
+          return (
+            '<button class="chip" type="button" data-detail-question="' +
+            escapeHtml(chip) +
+            '">' +
+            escapeHtml(chip) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<div class="actions"><button class="secondary" type="submit">问一句</button></div>' +
+      "</form>" +
+      '<p id="detail-question-status" class="status-line" aria-live="polite"></p>' +
+      '<p class="camera-note">这里只帮您找说明书对应段落，不能替代医生或药师；问加量、停药、换药会被拦下并引导咨询药师。</p>' +
+      "</section>"
+    );
+  }
+
+  function questionSectionTitles(question, isSupplement) {
+    var q = normalize(question);
+    var titles = [];
+    function add(title) {
+      if (titles.indexOf(title) === -1) titles.push(title);
+    }
+    if (isSupplement) {
+      if (/怎么吃|怎么食用|食用方法|吃多少|用量/.test(q)) add("食用方法");
+      if (/保健功能|有什么用|治什么|作用/.test(q)) add("保健功能");
+      if (/谁能吃|适宜人群|适合/.test(q)) add("适宜人群");
+      if (/谁不能|不能吃|不适宜/.test(q)) add("不适宜人群");
+      if (/注意|禁忌/.test(q)) add("注意事项");
+      return titles;
+    }
+    if (/怎么吃|用法|用量|吃几片|一次吃|一天吃|剂量|服用方法/.test(q)) add("怎么吃");
+    if (/饭前|饭后|空腹|睡前|什么时候吃/.test(q)) add("什么时候吃");
+    if (/漏服|漏吃|忘记|忘了吃/.test(q)) add("忘记吃怎么办");
+    if (/副作用|不良反应|不舒服|过敏/.test(q)) add("可能的不舒服");
+    if (/治什么|适应症|干嘛|什么病|作用/.test(q)) add("用来干嘛");
+    if (/禁忌|不能吃|哪些人|注意什么|注意事项/.test(q)) add("哪些人要先问医生");
+    if (/马上就医|急诊|危险|什么情况/.test(q)) add("什么情况马上就医");
+    return titles;
+  }
+
+  function detailAnswerHtml(question, sections, isSupplement) {
+    var q = String(question || "").trim();
+    if (!q) return "";
+    var titles = questionSectionTitles(q, isSupplement);
+    var matched = sections.filter(function (section) {
+      return titles.indexOf(section.title) !== -1;
+    });
+    var body = matched.length
+      ? matched
+          .map(function (section) {
+            return (
+              "<p><strong>" +
+              escapeHtml(section.title) +
+              "</strong>：" +
+              escapeHtml(section.content) +
+              "</p>"
+            );
+          })
+          .join("")
+      : "<p>说明书里没有直接对应的一段。下面已列出完整内容；仍不清楚请问药师，不要自行判断。</p>";
+    return (
+      '<div class="safety-note detail-answer"><strong>您问的是：' +
+      escapeHtml(q) +
+      "</strong>" +
+      body +
+      '<p class="guide-note">以上只复述公开' +
+      (isSupplement ? "标签" : "说明书") +
+      "，不能替代医生或药师。</p></div>"
+    );
+  }
+
+  function detailAnswerFor(payload, sections) {
+    return detailAnswerHtml(
+      payload && payload.question,
+      sections,
+      payload && recordType(payload.record) === "supplement"
+    );
+  }
+
   function resultHtml(payload) {
     if (recordType(payload.record) === "supplement") {
       return supplementResultHtml(payload);
@@ -3122,6 +3292,8 @@
       '">' +
       typeStripHtml(payload.record) +
       quickCardHtml(payload.record) +
+      detailAskHtml(payload.question) +
+      detailAnswerFor(payload, view.sections) +
       '<details class="quick-details">' +
       '<summary class="quick-expand"><span class="quick-expand-closed">展开完整说明</span><span class="quick-expand-open">收起完整说明</span></summary>' +
       '<div class="detail-full">' +
@@ -3225,6 +3397,8 @@
       '">' +
       typeStripHtml(payload.record) +
       quickCardHtml(payload.record) +
+      detailAskHtml(payload.question) +
+      detailAnswerFor(payload, view.sections) +
       '<details class="quick-details">' +
       '<summary class="quick-expand"><span class="quick-expand-closed">展开完整说明</span><span class="quick-expand-open">收起完整说明</span></summary>' +
       '<div class="detail-full">' +
@@ -3376,6 +3550,11 @@
       }
     } else if (result.person === "孕妇" || result.person === "哺乳期") {
       medItems = [];
+    } else if (result.person === "老人") {
+      // 老人分诊不要把儿童剂型提示混进来。
+      medItems = medItems.filter(function (item) {
+        return !/儿童|孩子|宝宝|婴儿|体重/.test(item);
+      });
     }
 
     var meds =
@@ -3869,6 +4048,9 @@
       '</div><label class="field-label" for="plan-days">先记多久</label><select id="plan-days" class="plan-select">' +
       dayOptions +
       "</select>" +
+      '<label class="plan-remind"><input type="checkbox" id="plan-remind"' +
+      (existing && existing.remind === false ? "" : " checked") +
+      ' /> 到点响铃提醒我（大肥鱼喊你吃药，网页开着时才响）</label>' +
       '<div class="actions"><button class="primary" type="button" data-action="save-plan">保存到今日用药</button>' +
       (existing
         ? '<button class="secondary" type="button" data-action="export-calendar" data-id="' +
@@ -4012,11 +4194,26 @@
     app.className = "app view-" + state.view;
     app.innerHTML = headerHtml() + statusHtml() + viewHtml() + footerHtml();
     bindEvents();
+    maybeAutoSpeak();
+  }
+
+  function maybeAutoSpeak() {
+    if (state.view !== "detail" || !state.payload || !state.payload.record) return;
+    var record = state.payload.record;
+    var id = recordId(record);
+    if (state.autoSpokenId === id) return;
+    state.autoSpokenId = id;
+    window.setTimeout(function () {
+      if (state.view !== "detail" || state.speaking) return;
+      if (!document.getElementById("speak-btn")) return;
+      speakResult();
+    }, 320);
   }
 
   function setView(view, payload) {
     state.view = view;
     state.payload = payload || null;
+    if (view !== "detail") state.autoSpokenId = "";
     try {
       history.pushState({ view: view, payload: state.payload }, "");
     } catch (error) {
@@ -4034,6 +4231,30 @@
       state.payload = null;
       render();
     }
+  }
+
+  function handleDetailQuestion(event) {
+    event.preventDefault();
+    var record = state.payload && state.payload.record;
+    var input = document.getElementById("detail-question");
+    var status = document.getElementById("detail-question-status");
+    var q = input ? input.value.trim() : "";
+    if (!record) return;
+    if (!q) {
+      if (status) status.textContent = "请先写一句想问的问题，或点上面的常见追问。";
+      if (input) input.focus();
+      return;
+    }
+    var safety = evaluateSafety(q, recordName(record));
+    if (
+      safety.status === "emergency" ||
+      safety.status === "refuse_handoff" ||
+      safety.status === "ask_clarify"
+    ) {
+      setView("safety", { safety: safety, record: record });
+      return;
+    }
+    showRecordResult(record, q, safety);
   }
 
   function handleSearch(event) {
@@ -4144,8 +4365,14 @@
     var result = triageSymptom(text, state.person, state.duration);
     if (!result) {
       setView("clarify", {
+        symptom: true,
         message:
-          "这个描述我还不能可靠分诊。请补充具体症状，比如“喉咙痛、低烧、咳嗽两天”，或直接找药师。"
+          "这个描述我还不能可靠分诊，不能拿您的安全去猜。请照着下面任意一句补充“哪里不舒服、多久了”；拿不准也可以直接找药师。",
+        examples: [
+          "喉咙痛、低烧、咳嗽两天",
+          "拉肚子一天，没有血便",
+          "头痛，太阳穴胀，昨晚没睡好"
+        ]
       });
       return;
     }
@@ -4467,6 +4694,18 @@
       return;
     }
 
+    var detailQuestionChip = event.target.closest("[data-detail-question]");
+    if (detailQuestionChip) {
+      var detailInput = document.getElementById("detail-question");
+      if (detailInput) {
+        detailInput.value = detailQuestionChip.getAttribute("data-detail-question") || "";
+        detailInput.focus();
+      }
+      var detailForm = document.getElementById("detail-question-form");
+      if (detailForm && detailForm.requestSubmit) detailForm.requestSubmit();
+      return;
+    }
+
     var drugFill = event.target.closest("[data-drug-fill]");
     if (drugFill) {
       state.mode = "drug";
@@ -4493,6 +4732,17 @@
       state.symptom = fill.getAttribute("data-symptom-fill") || "";
       render();
       window.setTimeout(focusSearch, 40);
+      return;
+    }
+
+    var symptomExample = event.target.closest("[data-symptom-example]");
+    if (symptomExample) {
+      state.mode = "symptom";
+      state.symptom = symptomExample.getAttribute("data-symptom-example") || "";
+      render();
+      window.setTimeout(function () {
+        handleSymptom();
+      }, 40);
       return;
     }
 
@@ -4665,11 +4915,21 @@
         }
         var idToSave = recordId(planRecordToSave);
         var oldPlan = state.plans[idToSave] || {};
+        var remindBox = document.getElementById("plan-remind");
+        var remindOn = remindBox ? remindBox.checked : true;
+        if (remindOn && window.Notification && window.Notification.permission === "default") {
+          try {
+            window.Notification.requestPermission();
+          } catch (error) {
+            // 老 WebView 不支持通知权限，页面内横幅仍然可用。
+          }
+        }
         state.plans[idToSave] = {
           id: idToSave,
           name: recordName(planRecordToSave),
           strength: planRecordToSave.strength || "",
           times: slots,
+          remind: remindOn,
           days: dayCount,
           start: oldPlan.start || dateKey(),
           taken: oldPlan.taken || {},
@@ -4823,6 +5083,11 @@
     var form = document.getElementById("search-form");
     if (form) {
       form.onsubmit = handleSearch;
+    }
+
+    var detailQuestionForm = document.getElementById("detail-question-form");
+    if (detailQuestionForm) {
+      detailQuestionForm.onsubmit = handleDetailQuestion;
     }
 
     var photoInput = document.getElementById("photo-input");
@@ -5300,6 +5565,66 @@
   });
 
   window.addEventListener("appinstalled", dismissInstallBar);
+
+  var doseRemindedKeys = [];
+
+  function showDoseBanner(text) {
+    var el = document.getElementById("dose-reminder");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "dose-reminder";
+      el.setAttribute("role", "status");
+      el.style.cssText =
+        "position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#24533a;color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:16px;line-height:1.5;";
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    window.setTimeout(function () {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    }, 30000);
+  }
+
+  function fireDoseReminder(plan, hhmm) {
+    var name = String((plan && plan.name) || "药");
+    var message = "该吃" + name + "啦，约定的时间是 " + hhmm + "。慢慢来，先喝口温水。";
+    showDoseBanner(message);
+    try {
+      var audio = new Audio("audio/remind/drug-time.mp3");
+      var promise = audio.play();
+      if (promise && typeof promise.catch === "function") promise.catch(function () {});
+    } catch (error) {
+      // 浏览器拦截自动播放时，横幅和通知仍然会提醒。
+    }
+    if (window.Notification && window.Notification.permission === "granted") {
+      try {
+        new Notification("该吃" + name + "啦", { body: message });
+      } catch (error) {
+        // 部分 WebView 不支持构造通知，忽略。
+      }
+    }
+  }
+
+  function checkDoseReminders() {
+    if (!state.plans || typeof state.plans !== "object") return;
+    var now = new Date();
+    var hhmm =
+      ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+    var day = dateKey();
+    Object.keys(state.plans).forEach(function (id) {
+      var plan = state.plans[id];
+      if (!plan || plan.remind === false) return;
+      var times = plan.times || [];
+      if (times.indexOf(hhmm) === -1) return;
+      if (plan.start && day < String(plan.start)) return;
+      var key = id + "|" + day + "|" + hhmm;
+      if (doseRemindedKeys.indexOf(key) !== -1) return;
+      doseRemindedKeys.push(key);
+      fireDoseReminder(plan, hhmm);
+    });
+  }
+
+  window.setInterval(checkDoseReminders, 20000);
+  window.setTimeout(checkDoseReminders, 3000);
 
   bumpVisitCount();
   if (!isStandaloneMode() && (deferredInstallPrompt || isIosDevice())) {

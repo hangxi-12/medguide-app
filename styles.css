@@ -4724,3 +4724,64 @@ body.viewer-open {
   background: var(--sky-deep);
   color: #fff;
 }
+
+.plan-remind {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid #b8c5b6;
+  border-radius: 14px;
+  background: #eef3e8;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #24533a;
+}
+
+.plan-remind input {
+  margin-top: 3px;
+  width: 20px;
+  height: 20px;
+  accent-color: #24533a;
+}
+
+.detail-ask {
+  margin-top: 16px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+.detail-ask .search-label {
+  display: block;
+}
+
+.detail-question-form {
+  margin-top: 2px;
+}
+
+.detail-ask .actions {
+  margin-top: 10px;
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.example-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 14px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.detail-answer p {
+  margin: 4px 0;
+}
