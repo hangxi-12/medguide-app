@@ -7,8 +7,8 @@
     "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.17/";
   var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.17/";
-  var VERSION = "v1.31.16";
-  var REV = "104";
+  var VERSION = "v1.31.17";
+  var REV = "105";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
