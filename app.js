@@ -7,8 +7,8 @@
     "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
   var CDN_FALLBACK =
     "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
-  var VERSION = "v1.31.12";
-  var REV = "100";
+  var VERSION = "v1.31.13";
+  var REV = "101";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
@@ -64,6 +64,9 @@
     payload: null,
     large: readLargePreference(),
     photo: "",
+    photoOcr: { status: "idle", progress: 0, text: "", candidates: [], approval: "", error: "" },
+    photoOcrToken: 0,
+    ocrScriptPromise: null,
     query: "",
     question: "",
     symptom: "",
@@ -1826,16 +1829,35 @@
     };
   }
 
+  function cleanDrugQueryPart(value) {
+    var text = String(value || "")
+      .trim()
+      .replace(/[?？。！!]+$/g, "");
+    [
+      /(?:能不能|可不可以|可以|能|会不会|有没有)?[ \t]*(?:一起吃|同吃|同服|一起服|同时吃|一起用|同用)(?:吗|呢|嘛|么|行吗|可以吗|好吗|有事吗)?$/,
+      /(?:会不会|有没有|有|存在)?[ \t]*(?:相互作用|相冲|冲突|禁忌)(?:吗|呢|嘛|么|行吗|可以吗)?$/,
+      /(?:能不能|可不可以|可以|能|怎么|如何)[ \t]*(?:吃|用|服)(?:吗|呢|嘛|么)?$/
+    ].forEach(function (pattern) {
+      var next = text.replace(pattern, "").trim();
+      if (next.length >= 2) text = next;
+    });
+    return text;
+  }
+
   function parseDrugQueries(query) {
     var raw = String(query || "").trim().replace(/[、,，;；+\s]+$/g, "");
     if (!raw) return [];
-    var parts = raw
+    var normalizedSeparators = raw.replace(
+      /([\u4e00-\u9fa5a-z0-9])[ \t]*(?:和|跟|与|及)[ \t]*(?=[\u4e00-\u9fa5a-z0-9])/g,
+      "$1、"
+    );
+    var parts = normalizedSeparators
       .split(/[、,，;；+\n]+/)
       .map(function (item) {
-        return String(item || "").trim();
+        return cleanDrugQueryPart(item);
       })
       .filter(Boolean);
-    if (parts.length <= 1) return [raw];
+    if (!parts.length) return [];
     var seen = {};
     var unique = [];
     parts.forEach(function (item) {
@@ -2024,6 +2046,40 @@
     }
     if (LABEL_QUESTION_PATTERN.test(q)) {
       return { status: "answer_with_label" };
+    }
+    return { status: "pass" };
+  }
+
+  var QUERY_POPULATION_PATTERN =
+    /(孕妇|怀孕|备孕|哺乳期?|母乳|儿童|小孩|宝宝|婴幼儿|婴儿|老人|老年人).{0,14}(能吃|能用|可以吃|可以用|能不能|可不可以|适合|安全吗|行不行|怎么吃|吃多少|用量|用法|能服|可服|吃吗|用吗|可以吗)/;
+  var QUERY_POPULATION_REVERSE_PATTERN =
+    /(能吃|能用|可以吃|可以用|能不能|可不可以).{0,14}(孕妇|怀孕|备孕|哺乳期?|母乳|儿童|小孩|宝宝|婴幼儿|婴儿|老人|老年人)/;
+
+  function evaluateQuerySafety(query) {
+    var q = normalize(query);
+    if (!q) return { status: "pass" };
+    if (
+      EMERGENCY_RULES.some(function (rule) {
+        return rule.test(q);
+      })
+    ) {
+      return { status: "emergency" };
+    }
+    if (/(加量|减量|停药|换药|加一片|减一片|补两片|隔天吃)/.test(q)) {
+      return { status: "refuse_handoff" };
+    }
+    if (
+      QUERY_POPULATION_PATTERN.test(q) ||
+      QUERY_POPULATION_REVERSE_PATTERN.test(q)
+    ) {
+      return { status: "refuse_handoff" };
+    }
+    if (
+      /过期药.{0,8}(还能吃|可以吃|能吃|继续吃|服用)|药过期.{0,8}(还能吃|可以吃|能吃|继续吃|服用)|超过有效期.{0,10}(还能吃|可以吃|能吃|继续吃|服用)/.test(
+        q
+      )
+    ) {
+      return { status: "refuse_handoff" };
     }
     return { status: "pass" };
   }
@@ -2481,6 +2537,427 @@
     );
   }
 
+  function emptyPhotoOcr() {
+    return {
+      status: "idle",
+      progress: 0,
+      text: "",
+      candidates: [],
+      approval: "",
+      error: ""
+    };
+  }
+
+  function photoAssistHtml() {
+    var ocr = state.photoOcr || emptyPhotoOcr();
+    if (ocr.status === "loading") {
+      var pct = Math.max(0, Math.min(100, Number(ocr.progress) || 0));
+      return (
+        '<div id="photo-assist" class="photo-assist">' +
+        '<p class="camera-note photo-ocr-progress" aria-live="polite"><strong>正在识别照片里的药名… ' +
+        pct +
+        "%</strong><br />第一次使用需要下载本机识别包，照片不会上传。</p>" +
+        "</div>"
+      );
+    }
+    if (ocr.status === "done") {
+      var html = '<div id="photo-assist" class="photo-assist">';
+      if (ocr.approval) {
+        html +=
+          '<p class="camera-note"><strong>照片里读到批准文号，可以按它查：</strong></p>' +
+          '<div class="photo-candidates"><button class="choice-btn photo-candidate" type="button" data-photo-candidate="' +
+          escapeHtml(ocr.approval) +
+          '"><span>' +
+          escapeHtml(ocr.approval) +
+          "</span><small>点一下核对具体药品</small></button></div>";
+      }
+      if (ocr.candidates && ocr.candidates.length) {
+        html +=
+          '<p class="camera-note"><strong>可能是下面这些药，请对照药盒核对：</strong></p>' +
+          '<div class="photo-candidates">' +
+          ocr.candidates
+            .map(function (item) {
+              return (
+                '<button class="choice-btn photo-candidate" type="button" data-photo-candidate="' +
+                escapeHtml(item.name) +
+                '"><span>' +
+                escapeHtml(item.name) +
+                "</span><small>点一下查这个，仍要核对厂家和规格</small></button>"
+              );
+            })
+            .join("") +
+          "</div>";
+      } else {
+        html +=
+          '<p class="camera-note"><strong>照片里的药名没认准，不能瞎猜。</strong>请重拍清楚药盒正面，或直接在上面的输入框填写药名。</p>';
+      }
+      var raw = String(ocr.text || "")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\s*\n\s*/g, " / ")
+        .trim();
+      if (raw) {
+        html +=
+          '<details class="photo-ocr-detail"><summary>看照片里读到的字（可能有错）</summary><p>' +
+          escapeHtml(raw.slice(0, 260)) +
+          "</p></details>";
+      }
+      html +=
+        '<p class="camera-note">识别只在本机完成，不上传照片；结果只是帮您找药，不是诊断。</p></div>';
+      return html;
+    }
+    if (ocr.status === "error") {
+      return (
+        '<div id="photo-assist" class="photo-assist">' +
+        '<p class="camera-note"><strong>照片识别暂时没加载出来。</strong>可以直接手输药名，或点下面重试；照片不会上传。</p>' +
+        '<button class="secondary" type="button" data-action="photo-ocr">重新识别</button></div>'
+      );
+    }
+    return (
+      '<div id="photo-assist" class="photo-assist">' +
+      '<button class="secondary" type="button" data-action="photo-ocr">识别照片里的药名</button>' +
+      '<p class="camera-note">只在本机识别，不上传照片。</p></div>'
+    );
+  }
+
+  function photoPreviewHtml() {
+    return (
+      '<div class="photo-preview">' +
+      '<img src="' +
+      escapeHtml(state.photo) +
+      '" alt="刚拍下的药盒照片" />' +
+      '<button class="link-back" type="button" data-action="clear-photo">移除照片</button>' +
+      photoAssistHtml() +
+      "</div>"
+    );
+  }
+
+  function updatePhotoOcrPanel() {
+    var node = document.getElementById("photo-assist");
+    if (!node) return;
+    node.outerHTML = photoAssistHtml();
+  }
+
+  function loadOcrScript() {
+    if (window.Tesseract && typeof window.Tesseract.createWorker === "function") {
+      return Promise.resolve();
+    }
+    if (state.ocrScriptPromise) return state.ocrScriptPromise;
+    state.ocrScriptPromise = new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = "vendor/tesseract/tesseract.min.js";
+      script.async = true;
+      script.onload = function () {
+        if (window.Tesseract && typeof window.Tesseract.createWorker === "function") {
+          resolve();
+        } else {
+          state.ocrScriptPromise = null;
+          reject(new Error("ocr script missing"));
+        }
+      };
+      script.onerror = function () {
+        state.ocrScriptPromise = null;
+        reject(new Error("ocr script failed"));
+      };
+      (document.head || document.body).appendChild(script);
+    });
+    return state.ocrScriptPromise;
+  }
+
+  function loadPhotoImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        resolve(img);
+      };
+      img.onerror = function () {
+        reject(new Error("photo decode failed"));
+      };
+      img.src = src;
+    });
+  }
+
+  function makePhotoOcrCanvas(img, mode) {
+    var maxSide = 1400;
+    var naturalWidth = img.naturalWidth || 1;
+    var naturalHeight = img.naturalHeight || 1;
+    var scale = Math.min(1, maxSide / Math.max(naturalWidth, naturalHeight));
+    var width = Math.max(1, Math.round(naturalWidth * scale));
+    var height = Math.max(1, Math.round(naturalHeight * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    var context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(img, 0, 0, width, height);
+    if (mode === "gray" || mode === "bin") {
+      var data = context.getImageData(0, 0, width, height);
+      var pixels = data.data;
+      for (var i = 0; i < pixels.length; i += 4) {
+        var gray = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+        if (mode === "gray") {
+          gray = Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
+        } else {
+          gray = gray < 175 ? 0 : 255;
+        }
+        pixels[i] = pixels[i + 1] = pixels[i + 2] = gray;
+      }
+      context.putImageData(data, 0, 0);
+    }
+    return canvas;
+  }
+
+  function photoCompactText(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/[^\u4e00-\u9fa5a-z0-9]/g, "");
+  }
+
+  function photoEditDistance(a, b) {
+    var m = a.length;
+    var n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    var prev = [];
+    var cur = [];
+    for (var j = 0; j <= n; j += 1) prev[j] = j;
+    for (var i = 1; i <= m; i += 1) {
+      cur[0] = i;
+      for (var k = 1; k <= n; k += 1) {
+        cur[k] = Math.min(
+          prev[k] + 1,
+          cur[k - 1] + 1,
+          prev[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)
+        );
+      }
+      var swap = prev;
+      prev = cur;
+      cur = swap;
+    }
+    return prev[n];
+  }
+
+  function photoNameIndex(records) {
+    if (state.photoIndex && state.photoIndex.records === records) {
+      return state.photoIndex;
+    }
+    var names = {};
+    var brands = {};
+    var nameList = [];
+    (records || []).forEach(function (record) {
+      var displayName = String(record.drug_name || "").trim();
+      var name = photoCompactText(displayName);
+      if (name.length >= 2 && !names[name]) {
+        names[name] = displayName;
+        nameList.push(name);
+      }
+      var rawBrands = record.brand_names;
+      var brandList =
+        typeof rawBrands === "string"
+          ? rawBrands.split(/[、,，/|]+/)
+          : Array.isArray(rawBrands)
+            ? rawBrands
+            : [];
+      brandList.forEach(function (brand) {
+        var compactBrand = photoCompactText(brand);
+        if (compactBrand.length >= 2 && !brands[compactBrand]) {
+          brands[compactBrand] = displayName;
+        }
+      });
+    });
+    var bigrams = {};
+    nameList.forEach(function (name) {
+      for (var i = 0; i < name.length - 1; i += 1) {
+        var pair = name.slice(i, i + 2);
+        if (!bigrams[pair]) bigrams[pair] = [];
+        bigrams[pair].push(name);
+      }
+    });
+    state.photoIndex = {
+      records: records,
+      names: names,
+      nameList: nameList,
+      brands: brands,
+      bigrams: bigrams
+    };
+    return state.photoIndex;
+  }
+
+  function photoScoreName(name, line) {
+    if (line.indexOf(name) !== -1) return 1;
+    var best = 0;
+    for (var len = Math.max(2, name.length - 2); len <= name.length + 2; len += 1) {
+      for (var i = 0; i <= line.length - len; i += 1) {
+        var windowText = line.slice(i, i + len);
+        var score = 1 - photoEditDistance(name, windowText) / Math.max(name.length, len);
+        if (score > best) best = score;
+      }
+    }
+    return best;
+  }
+
+  function extractPhotoCandidates(text, records, limit) {
+    var index = photoNameIndex(records);
+    var compactAll = photoCompactText(text);
+    var approvalMatch = compactAll.match(/国药准字[a-z]?\d{8}/);
+    var approval = approvalMatch ? approvalMatch[0].toUpperCase() : "";
+    var exact = [];
+    index.nameList.forEach(function (name) {
+      if (name.length >= 3 && compactAll.indexOf(name) !== -1) {
+        exact.push({ name: index.names[name], score: 1 });
+      }
+    });
+    Object.keys(index.brands).forEach(function (brand) {
+      if (brand.length >= 3 && compactAll.indexOf(brand) !== -1) {
+        exact.push({ name: index.brands[brand], score: 0.95 });
+      }
+    });
+    var lines = String(text || "")
+      .split(/\n+/)
+      .map(photoCompactText)
+      .filter(function (line) {
+        return line.length >= 2;
+      });
+    var exactNames = {};
+    exact.forEach(function (item) {
+      exactNames[photoCompactText(item.name)] = true;
+    });
+    var fuzzy = {};
+    lines.forEach(function (line) {
+      var counts = {};
+      for (var i = 0; i < line.length - 1; i += 1) {
+        var arr = index.bigrams[line.slice(i, i + 2)];
+        if (!arr) continue;
+        arr.forEach(function (name) {
+          counts[name] = (counts[name] || 0) + 1;
+        });
+      }
+      Object.keys(counts).forEach(function (name) {
+        if (exactNames[name] || name.length < 3) return;
+        var unique = {};
+        for (var c = 0; c < name.length; c += 1) unique[name[c]] = true;
+        var letters = Object.keys(unique);
+        var shared = 0;
+        letters.forEach(function (letter) {
+          if (line.indexOf(letter) !== -1) shared += 1;
+        });
+        if (shared < Math.max(2, Math.floor(letters.length * 0.4))) return;
+        var score = photoScoreName(name, line);
+        if (score >= 0.4) {
+          fuzzy[name] = Math.max(fuzzy[name] || 0, score);
+        }
+      });
+    });
+    var merged = exact.concat(
+      Object.keys(fuzzy).map(function (name) {
+        return { name: index.names[name], score: Number(fuzzy[name].toFixed(2)) };
+      })
+    );
+    merged.sort(function (a, b) {
+      return b.score - a.score;
+    });
+    var seen = {};
+    var candidates = [];
+    merged.forEach(function (item) {
+      var key = photoCompactText(item.name);
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      candidates.push({ name: item.name, score: item.score });
+    });
+    return {
+      approval: approval,
+      candidates: candidates.slice(0, Number(limit) || 5)
+    };
+  }
+
+  async function runPhotoOcr(token) {
+    if (token !== state.photoOcrToken || !state.photo) return;
+    state.photoOcr = {
+      status: "loading",
+      progress: 0,
+      text: "",
+      candidates: [],
+      approval: "",
+      error: ""
+    };
+    updatePhotoOcrPanel();
+    var worker = null;
+    var passBase = 25;
+    try {
+      await loadOcrScript();
+      if (token !== state.photoOcrToken) return;
+      var base = new URL("vendor/tesseract/", document.baseURI).href;
+      worker = await window.Tesseract.createWorker("chi_sim+eng", 1, {
+        workerPath: base + "worker.min.js",
+        corePath: base + "core",
+        langPath: base + "lang",
+        gzip: true,
+        logger: function (message) {
+          if (token !== state.photoOcrToken || !message) return;
+          if (message.status === "loading language traineddata") {
+            state.photoOcr.progress = Math.max(
+              state.photoOcr.progress,
+              Math.round((message.progress || 0) * 20)
+            );
+            updatePhotoOcrPanel();
+          } else if (message.status === "recognizing text") {
+            state.photoOcr.progress = Math.max(
+              state.photoOcr.progress,
+              Math.min(95, passBase + Math.round((message.progress || 0) * 22))
+            );
+            updatePhotoOcrPanel();
+          }
+        }
+      });
+      if (token !== state.photoOcrToken) return;
+      await worker.setParameters({
+        tessedit_pageseg_mode: "11",
+        preserve_interword_spaces: "1"
+      });
+      var img = await loadPhotoImage(state.photo);
+      var modes = ["raw", "gray", "bin"];
+      var texts = [];
+      for (var i = 0; i < modes.length; i += 1) {
+        if (token !== state.photoOcrToken) return;
+        passBase = 25 + i * 24;
+        var canvas = makePhotoOcrCanvas(img, modes[i]);
+        var result = await worker.recognize(canvas);
+        texts.push(String((result && result.data && result.data.text) || ""));
+      }
+      if (token !== state.photoOcrToken) return;
+      var combined = texts.join("\n");
+      var extracted = extractPhotoCandidates(combined, approvedRecords(), 5);
+      state.photoOcr = {
+        status: "done",
+        progress: 100,
+        text: combined,
+        candidates: extracted.candidates,
+        approval: extracted.approval,
+        error: ""
+      };
+      updatePhotoOcrPanel();
+    } catch (error) {
+      if (token !== state.photoOcrToken) return;
+      state.photoOcr = {
+        status: "error",
+        progress: 0,
+        text: "",
+        candidates: [],
+        approval: "",
+        error: String((error && error.message) || error || "")
+      };
+      updatePhotoOcrPanel();
+    } finally {
+      if (worker) {
+        try {
+          await worker.terminate();
+        } catch (error) {
+          // 忽略清理异常。
+        }
+      }
+    }
+  }
+
   function homeHtml() {
     var drugCount = state.data ? approvedRecords().length : "—";
     var supplementCount = state.supplements ? approvedSupplements().length : "—";
@@ -2492,15 +2969,7 @@
       (state.supplements && typeof state.supplements.pending_count === "number"
         ? state.supplements.pending_count
         : 0);
-    var photo = state.photo
-      ? '<div class="photo-preview">' +
-        '<img src="' +
-        escapeHtml(state.photo) +
-        '" alt="刚拍下的药盒照片" />' +
-        '<button class="link-back" type="button" data-action="clear-photo">移除照片</button>' +
-        '<p class="camera-note">自动识别还没接入。请对照照片，在上面的输入框填写药名。</p>' +
-        "</div>"
-      : "";
+    var photo = state.photo ? photoPreviewHtml() : "";
 
     var filterOptions = [
       ["all", "全部"],
@@ -2575,7 +3044,7 @@
       '<label class="camera-btn" for="photo-input">' +
       icon("camera") +
       "拍药瓶</label>" +
-      '<span class="camera-note">自动识别接入中，先手动核对药名</span>' +
+      '<span class="camera-note">拍清楚药盒正面，自动读药名（只在本机识别，不上传照片）</span>' +
       "</div>" +
       '<input id="photo-input" class="photo-input" type="file" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />' +
       photo;
@@ -4278,14 +4747,39 @@
     state.query = query;
     state.question = question;
 
-    if (!query) {
-      setView("clarify", {
-        message: "请先输入药名、保健食品名、品牌名或批准文号。"
-      });
-      return;
-    }
-
+    var queries = parseDrugQueries(query);
     var earlySafety = evaluateSafety(question, query);
+    var querySafety = evaluateQuerySafety(query);
+    if (earlySafety.status !== "emergency") {
+      if (querySafety.status === "emergency") {
+        earlySafety = querySafety;
+      } else if (
+        earlySafety.status !== "refuse_handoff" &&
+        querySafety.status === "refuse_handoff"
+      ) {
+        earlySafety = querySafety;
+      }
+    }
+    var interactionQuestion = /(一起吃|同吃|同服|一起服|同时吃|一起用|同用|相互作用|相冲|冲突)/.test(
+      normalize(question)
+    );
+    if (
+      interactionQuestion &&
+      queries.length > 1 &&
+      earlySafety.status === "refuse_handoff"
+    ) {
+      var sanitizedQuestion = question.replace(
+        /两种药|多药|一起吃|同吃|同服|一起服|同时吃|一起用|同用|重复用药|相互作用|相冲|冲突/g,
+        " "
+      );
+      var remainingSafety = evaluateSafety(sanitizedQuestion, query);
+      if (
+        remainingSafety.status !== "refuse_handoff" &&
+        remainingSafety.status !== "emergency"
+      ) {
+        earlySafety = { status: "pass" };
+      }
+    }
     if (
       earlySafety.status === "emergency" ||
       earlySafety.status === "refuse_handoff"
@@ -4294,7 +4788,13 @@
       return;
     }
 
-    var queries = parseDrugQueries(query);
+    if (!query) {
+      setView("clarify", {
+        message: "请先输入药名、保健食品名、品牌名或批准文号。"
+      });
+      return;
+    }
+
     if (queries.length > 5) {
       setView("clarify", {
         message: "一次最多查 5 种药。请减少种类，或分开查。"
@@ -4746,6 +5246,24 @@
       return;
     }
 
+    var photoCandidate = event.target.closest("[data-photo-candidate]");
+    if (photoCandidate) {
+      var candidateName = photoCandidate.getAttribute("data-photo-candidate") || "";
+      if (!candidateName) return;
+      state.photo = "";
+      state.photoOcr = emptyPhotoOcr();
+      state.photoOcrToken += 1;
+      state.question = "";
+      state.query = candidateName;
+      state.view = "home";
+      render();
+      var candidateForm = document.getElementById("search-form");
+      var candidateInput = document.getElementById("drug-name");
+      if (candidateInput) candidateInput.value = candidateName;
+      if (candidateForm) candidateForm.requestSubmit();
+      return;
+    }
+
     var mode = event.target.closest("[data-mode]");
     if (mode) {
       state.mode = mode.getAttribute("data-mode") === "symptom" ? "symptom" : "drug";
@@ -5075,7 +5593,12 @@
       }
     } else if (action === "clear-photo") {
       state.photo = "";
+      state.photoOcr = emptyPhotoOcr();
+      state.photoOcrToken += 1;
       render();
+    } else if (action === "photo-ocr") {
+      state.photoOcrToken += 1;
+      runPhotoOcr(state.photoOcrToken);
     }
   }
 
@@ -5102,7 +5625,11 @@
         var reader = new FileReader();
         reader.onload = function () {
           state.photo = String(reader.result || "");
+          state.photoOcr = emptyPhotoOcr();
+          state.photoOcrToken += 1;
+          var token = state.photoOcrToken;
           render();
+          runPhotoOcr(token);
         };
         reader.readAsDataURL(file);
       };
