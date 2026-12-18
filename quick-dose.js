@@ -207,6 +207,21 @@
 
   function build(record) {
     record = record || {};
+    // 人工整理的常见药：直接用核对过的“大白话简表”，不再让正则从长段说明里猜。
+    var explicitDose = clean(record.quick_dose_value);
+    var explicitFrequency = clean(record.quick_frequency_value);
+    if (explicitDose && explicitFrequency) {
+      return {
+        confident: true,
+        doseLabel: clean(record.quick_dose_label) || "一次用多少",
+        doseValue: explicitDose,
+        frequencyLabel: clean(record.quick_frequency_label) || "一天几次",
+        frequencyValue: explicitFrequency,
+        timing: clean(record.quick_timing),
+        timingText: clean(record.quick_timing),
+        lowReason: ""
+      };
+    }
     var text = clean(record.how_to_take_label);
     var name = String(record.drug_name || record.product_name || "");
     var dose = extractDose(text);
@@ -230,6 +245,7 @@
         frequencyLabel: "一天几次",
         frequencyValue: "请按说明书",
         timing: "",
+        timingText: "",
         lowReason: lowReason
       };
     }
@@ -241,6 +257,7 @@
         frequency.indexOf("每") === 0 ? "多久一次" : "一天几次",
       frequencyValue: frequency + (timing ? " · " + timing : ""),
       timing: timing,
+      timingText: "",
       lowReason: ""
     };
   }

@@ -4,9 +4,9 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.17/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.0/";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.17/";
   var VERSION = "v1.31.16";
   var REV = "104";
   // @build:end
@@ -3878,9 +3878,6 @@
     var isSupplement = recordType(record) === "supplement";
     return (
       '<div class="tools">' +
-      '<button id="speak-btn" class="tool" type="button" data-action="speak" aria-pressed="false">' +
-      icon("speaker") +
-      "朗读</button>" +
       '<button class="tool" type="button" data-action="large" aria-pressed="' +
       (state.large ? "true" : "false") +
       '">' +
@@ -3917,6 +3914,7 @@
       frequencyLabel: "一天几次",
       frequencyValue: "请按说明书",
       timing: "",
+      timingText: "",
       lowReason: "unavailable"
     };
     if (
@@ -3929,7 +3927,12 @@
     if (recordType(record) === "supplement") {
       source = {
         drug_name: recordName(record),
-        how_to_take_label: record.usage || record.how_to_take_label || ""
+        how_to_take_label: record.usage || record.how_to_take_label || "",
+        quick_dose_label: record.quick_dose_label,
+        quick_dose_value: record.quick_dose_value,
+        quick_frequency_label: record.quick_frequency_label,
+        quick_frequency_value: record.quick_frequency_value,
+        quick_timing: record.quick_timing
       };
     }
     try {
@@ -3959,6 +3962,10 @@
     var meta = [brand, record.manufacturer].filter(Boolean).join(" · ");
     var spec = [record.strength, record.dosage_form].filter(Boolean).join(" · ");
     var valueClass = quick.confident ? "quick-value" : "quick-value fallback";
+    var timingText =
+      quick.timingText ||
+      quick.timing ||
+      (quick.confident ? "" : usefulLabel(record.timing_label));
     return (
       '<section class="drug-card quick-card">' +
       '<div class="quick-head">' +
@@ -3989,12 +3996,34 @@
       '">' +
       escapeHtml(quick.frequencyValue) +
       "</strong></div>" +
+      (timingText
+        ? '<div class="quick-timing"><span class="quick-key">怎么吃</span><p>' +
+          escapeHtml(timingText) +
+          "</p></div>"
+        : "") +
       "</div>" +
       quickRedFlag(record) +
       (quick.confident
         ? ""
         : '<p class="quick-fallback-note">这盒药的用法没有自动提取，展开就能看到说明书原文。</p>') +
       "</section>"
+    );
+  }
+
+  function quickVoiceHtml(record) {
+    var hasAudio = Boolean(String(record.speech_audio || "").trim());
+    return (
+      '<div class="quick-voice">' +
+      '<button id="speak-btn" class="primary speak-cta" type="button" data-action="speak" aria-pressed="false">' +
+      icon("speaker") +
+      "听语音播报</button>" +
+      '<p class="quick-voice-hint">' +
+      (hasAudio
+        ? "大肥鱼用大白话念给您听，点一下开始，再点停止。"
+        : "点一下，让浏览器把上面的说明念给您听。") +
+      "</p>" +
+      '<p id="speech-status" class="status-line speech-line" aria-live="polite"></p>' +
+      "</div>"
     );
   }
 
@@ -4121,6 +4150,9 @@
       icon("arrowLeft") +
       "返回</button>" +
       '<div class="result-nav-right"><span>公开说明书</span>' +
+      '<button class="nav-voice" type="button" data-action="speak" aria-pressed="false">' +
+      icon("speaker") +
+      "听语音</button>" +
       largeToggleHtml() +
       "</div></div>" +
       '<div id="result-root" class="' +
@@ -4128,6 +4160,7 @@
       '">' +
       typeStripHtml(payload.record) +
       quickCardHtml(payload.record) +
+      quickVoiceHtml(payload.record) +
       detailAskHtml(payload.question) +
       detailAnswerFor(payload, view.sections) +
       '<details class="quick-details">' +
@@ -4163,7 +4196,6 @@
       "</div>" +
       "</section>" +
       detailToolsHtml(payload.record) +
-      '<p id="speech-status" class="status-line" aria-live="polite"></p>' +
       (labelOnly
         ? '<div class="safety-note"><strong>只复述说明书</strong>下面内容只来自公开说明书，不能替代医生或药师的个体化判断。</div>'
         : "") +
@@ -4226,6 +4258,9 @@
       icon("arrowLeft") +
       "返回</button>" +
       '<div class="result-nav-right"><span>保健食品标签</span>' +
+      '<button class="nav-voice" type="button" data-action="speak" aria-pressed="false">' +
+      icon("speaker") +
+      "听语音</button>" +
       largeToggleHtml() +
       "</div></div>" +
       '<div id="result-root" class="' +
@@ -4233,6 +4268,7 @@
       '">' +
       typeStripHtml(payload.record) +
       quickCardHtml(payload.record) +
+      quickVoiceHtml(payload.record) +
       detailAskHtml(payload.question) +
       detailAnswerFor(payload, view.sections) +
       '<details class="quick-details">' +
@@ -4268,7 +4304,6 @@
       "</div>" +
       "</section>" +
       detailToolsHtml(payload.record) +
-      '<p id="speech-status" class="status-line" aria-live="polite"></p>' +
       (labelOnly
         ? '<div class="safety-note"><strong>只复述标签</strong>下面内容只来自公开标签，不能替代医生或药师的个体化判断。</div>'
         : "") +
@@ -5042,7 +5077,7 @@
     window.setTimeout(function () {
       if (state.view !== "detail" || state.speaking) return;
       if (!document.getElementById("speak-btn")) return;
-      speakResult();
+      speakResult(true);
     }, 320);
   }
 
@@ -5270,11 +5305,19 @@
 
   function setSpeakButton(isSpeaking) {
     var button = document.getElementById("speak-btn");
-    if (!button) return;
-    button.setAttribute("aria-pressed", isSpeaking ? "true" : "false");
-    button.innerHTML =
-      icon(isSpeaking ? "stop" : "speaker") +
-      (isSpeaking ? "停止朗读" : "朗读");
+    if (button) {
+      button.setAttribute("aria-pressed", isSpeaking ? "true" : "false");
+      button.innerHTML =
+        icon(isSpeaking ? "stop" : "speaker") +
+        (isSpeaking ? "停止语音" : "听语音播报");
+    }
+    var navButtons = document.querySelectorAll(".nav-voice[data-action='speak']");
+    navButtons.forEach(function (navButton) {
+      navButton.setAttribute("aria-pressed", isSpeaking ? "true" : "false");
+      navButton.innerHTML =
+        icon(isSpeaking ? "stop" : "speaker") +
+        (isSpeaking ? "停止" : "听语音");
+    });
   }
 
   function stopSpeaking(announce) {
@@ -5373,7 +5416,7 @@
     }
   }
 
-  function speakResult() {
+  function speakResult(isAuto) {
     var root = document.getElementById("result-root");
     var status = document.getElementById("speech-status");
     if (!root || !root.querySelector(".sections")) return;
@@ -5408,6 +5451,10 @@
         state.speechAudio = null;
         state.speaking = false;
         setSpeakButton(false);
+        if (isAuto) {
+          if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
+          return;
+        }
         if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
         speakWithBrowser(view.speechText, token);
       };
@@ -5418,9 +5465,18 @@
           state.speechAudio = null;
           state.speaking = false;
           setSpeakButton(false);
+          if (isAuto) {
+            if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
+            return;
+          }
           speakWithBrowser(view.speechText, token);
         });
       }
+      return;
+    }
+    if (isAuto) {
+      state.speaking = false;
+      setSpeakButton(false);
       return;
     }
     speakWithBrowser(view.speechText, token);

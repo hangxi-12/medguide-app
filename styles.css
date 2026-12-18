@@ -4629,6 +4629,71 @@ body.viewer-open {
   font-size: 12.5px;
   line-height: 1.6;
 }
+/* v1.31.17 常见药简表补“怎么吃”一行；语音按钮放回首屏 */
+.quick-timing {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0 12px;
+  border-bottom: 1px solid var(--sky-line);
+}
+.quick-timing .quick-key {
+  padding-top: 3px;
+}
+.quick-timing p {
+  flex: 1;
+  margin: 0;
+  color: var(--ink);
+  font-size: 15.5px;
+  line-height: 1.65;
+  text-align: right;
+}
+.large-text .quick-timing p {
+  font-size: 18px;
+}
+.quick-voice {
+  margin: 12px 0 14px;
+  padding: 13px 14px 11px;
+  border: 1px solid var(--sky-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f8fcff 0%, #ffffff 100%);
+}
+.speak-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  border-radius: 16px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.speak-cta svg {
+  width: 22px;
+  height: 22px;
+}
+.speak-cta[aria-pressed="true"] {
+  background: #fff5f4;
+  color: var(--red);
+  border: 1.5px solid #efc9c5;
+  box-shadow: none;
+}
+.quick-voice-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+.speech-line {
+  margin: 6px 0 0;
+  text-align: center;
+}
+.speech-line:empty {
+  display: none;
+}
 .quick-details {
   margin-top: 12px;
 }
@@ -4708,6 +4773,28 @@ body.viewer-open {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.nav-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1.5px solid var(--green);
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.nav-voice svg {
+  width: 15px;
+  height: 15px;
+}
+.nav-voice[aria-pressed="true"] {
+  border-color: #efc9c5;
+  background: #fff5f4;
+  color: var(--red);
 }
 .nav-large {
   min-height: 34px;
