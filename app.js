@@ -4,11 +4,11 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.17/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.19/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.17/";
-  var VERSION = "v1.31.18";
-  var REV = "106";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.19/";
+  var VERSION = "v1.31.19";
+  var REV = "107";
   // @build:end
   var CDN_ROOT = CDN_PRIMARY;
   var DATA_MIRROR_URL = CDN_FALLBACK + "data/drugs-index.json.gz";
