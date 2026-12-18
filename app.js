@@ -5467,13 +5467,36 @@
     }
   }
 
+  function buildAudioSources(audioPath) {
+    var path = String(audioPath || "").trim();
+    if (!path) return [];
+    var version = encodeURIComponent(VERSION || "");
+    function withVersion(base) {
+      if (!version) return base;
+      return base + (base.indexOf("?") >= 0 ? "&" : "?") + "v=" + version;
+    }
+    if (/^https?:\/\//i.test(path)) return [withVersion(path)];
+    if (IS_LOCAL) return [withVersion(path)];
+    // 国内直接拉 GitHub Pages 的音频可能很慢；优先走和药库数据相同的 jsDelivr，失败再回退站内。
+    return [withVersion(CDN_ROOT + path), withVersion("./" + path)];
+  }
+
   function speakResult(isAuto) {
     var root = document.getElementById("result-root");
     var status = document.getElementById("speech-status");
     if (!root || !root.querySelector(".sections")) return;
     if (state.speaking) {
-      stopSpeaking(true);
-      return;
+      if (isAuto) return;
+      // 浏览器系统朗读没有 Audio 对象，点一下就是停止。
+      if (!state.speechAudio) {
+        stopSpeaking(true);
+        return;
+      }
+      // 音频已经真正播放起来时，点一下才是停止；还在加载/被拦截时点按钮应重新开始。
+      if (!state.speechAudio.paused && state.speechAudio.readyState >= 2) {
+        stopSpeaking(true);
+        return;
+      }
     }
     stopSpeaking(false);
     var record = state.payload && state.payload.record;
@@ -5484,51 +5507,86 @@
         : buildResult(record);
     var token = state.speechToken;
     var audioPath = String(record.speech_audio || "").trim();
-    if (audioPath) {
-      // 给音频地址带版本参数，避免 Service Worker 继续从旧缓存里拿旧版语音。
-      var audioUrl =
-        audioPath +
-        (audioPath.indexOf("?") >= 0 ? "&" : "?") +
-        "v=" +
-        encodeURIComponent(VERSION);
-      var audio = new Audio(audioUrl);
-      state.speechAudio = audio;
-      state.speaking = true;
-      setSpeakButton(true);
-      if (status) status.textContent = "正在播放大肥鱼语音，点一下可以停。";
-      audio.onended = function () {
-        if (token !== state.speechToken) return;
-        state.speechAudio = null;
-        state.speaking = false;
+    var sources = buildAudioSources(audioPath);
+    if (sources.length) {
+      var sourceIndex = 0;
+      var startAudio = function () {
+        var audio = new Audio(sources[sourceIndex]);
+        try { audio.preload = "auto"; } catch (error) {}
+        state.speechAudio = audio;
+        state.speaking = true;
         setSpeakButton(false);
-        if (status) status.textContent = "朗读结束。";
-      };
-      audio.onerror = function () {
-        if (token !== state.speechToken) return;
-        state.speechAudio = null;
-        state.speaking = false;
-        setSpeakButton(false);
-        if (isAuto) {
-          if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
-          return;
-        }
-        if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
-        speakWithBrowser(view.speechText, token);
-      };
-      var playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(function () {
-          if (token !== state.speechToken) return;
-          state.speechAudio = null;
+        if (status) status.textContent = "正在加载大肥鱼语音…";
+        var started = false;
+        var failed = false;
+        var failAudio = function () {
+          if (token !== state.speechToken || failed) return;
+          failed = true;
+          try { audio.pause(); } catch (error) {}
+          sourceIndex += 1;
+          if (state.speechAudio === audio) state.speechAudio = null;
+          if (sourceIndex < sources.length) {
+            startAudio();
+            return;
+          }
           state.speaking = false;
           setSpeakButton(false);
           if (isAuto) {
             if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
             return;
           }
+          if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
           speakWithBrowser(view.speechText, token);
-        });
-      }
+        };
+        audio.onplaying = function () {
+          if (token !== state.speechToken) return;
+          started = true;
+          setSpeakButton(true);
+          if (status) status.textContent = "正在播放大肥鱼语音，点一下可以停。";
+        };
+        audio.onwaiting = function () {
+          if (token !== state.speechToken || !started) return;
+          if (status) status.textContent = "正在缓冲大肥鱼语音…";
+        };
+        audio.onended = function () {
+          if (token !== state.speechToken) return;
+          state.speechAudio = null;
+          state.speaking = false;
+          setSpeakButton(false);
+          if (status) status.textContent = "朗读结束。";
+        };
+        audio.onerror = function () {
+          failAudio();
+        };
+        var playPromise;
+        try {
+          playPromise = audio.play();
+        } catch (error) {
+          failAudio();
+          return;
+        }
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function (error) {
+            if (token !== state.speechToken) return;
+            if (!started && isAuto && error && error.name === "NotAllowedError") {
+              state.speechAudio = null;
+              state.speaking = false;
+              setSpeakButton(false);
+              if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
+              return;
+            }
+            if (!started) {
+              failAudio();
+              return;
+            }
+            state.speechAudio = null;
+            state.speaking = false;
+            setSpeakButton(false);
+            if (status) status.textContent = "语音播放中断，请再点一下“听语音播报”。";
+          });
+        }
+      };
+      startAudio();
       return;
     }
     if (isAuto) {
