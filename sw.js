@@ -1,10 +1,10 @@
-const CACHE_NAME = "medguide-pages-v112";
+const CACHE_NAME = "medguide-pages-v113";
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=107",
-  "./quick-dose.js?v=107",
-  "./app.js?v=107",
+  "./styles.css?v=108",
+  "./quick-dose.js?v=108",
+  "./app.js?v=108",
   "./assets/xiaohei-hero-cut.webp",
   "./assets/xiaohei-check-child2.webp",
   "./assets/xiaohei-triage-child.webp",
