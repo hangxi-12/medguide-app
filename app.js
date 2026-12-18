@@ -1736,14 +1736,22 @@
       return 80;
     }
     if (q.length === 1 && name.indexOf(q) === 0) return 70;
-    if (
-      qCore.length === 1 &&
-      (nameCore.indexOf(qCore) !== -1 || ingredientCore.indexOf(qCore) !== -1)
-    ) {
-      return 64;
+    var curatedShortcut =
+      recordType(record) === "supplement" ||
+      /^DRUG(10[1-9]|11[0-5])$/.test(recordId(record));
+    if (q.length >= 2 && name.indexOf(q) !== -1) {
+      return (
+        85 +
+        (curatedShortcut ? 6 : 0) +
+        (name.indexOf(q) === 0 ? 3 : 0)
+      );
     }
-    if (q.length >= 2 && name.indexOf(q) !== -1) return 85;
     if (name.length >= 2 && q.indexOf(name) !== -1) return 85;
+    if (qCore.length === 1) {
+      if (nameCore.indexOf(qCore) !== -1) return 66;
+      if (q.length === 1 && ingredientCore.indexOf(qCore) !== -1) return 64;
+      return 0;
+    }
     if (qCore && nameCore && qCore === nameCore) return 80;
     if (
       q.length >= 2 &&
@@ -3375,22 +3383,24 @@
       '<div class="popular-row" aria-label="常见药和保健食品">' +
       '<span class="popular-label">常见</span>' +
       [
-        "阿司匹林",
-        "布洛芬",
-        "对乙酰氨基酚",
-        "氯雷他定",
-        "蒙脱石散",
-        "口服补液盐",
-        "维生素C",
-        "钙片",
-        "褪黑素"
+        { name: "阿司匹林", id: "DRUG101" },
+        { name: "布洛芬", id: "DRUG102" },
+        { name: "对乙酰氨基酚", id: "DRUG103" },
+        { name: "氯雷他定", id: "DRUG104" },
+        { name: "蒙脱石散", id: "DRUG105" },
+        { name: "口服补液盐", id: "DRUG106" },
+        { name: "维生素C", id: "SUP201" },
+        { name: "钙片", id: "SUP236" },
+        { name: "褪黑素", id: "SUP258" }
       ]
-        .map(function (name) {
+        .map(function (item) {
           return (
             '<button class="chip" type="button" data-drug-fill="' +
-            name +
+            item.name +
+            '" data-popular-id="' +
+            item.id +
             '">' +
-            name +
+            item.name +
             "</button>"
           );
         })
@@ -5627,6 +5637,19 @@
       var detailForm = document.getElementById("detail-question-form");
       if (detailForm && detailForm.requestSubmit) detailForm.requestSubmit();
       return;
+    }
+
+    var popularShortcut = event.target.closest("[data-popular-id]");
+    if (popularShortcut) {
+      var popularRecord = findRecordById(
+        popularShortcut.getAttribute("data-popular-id")
+      );
+      if (popularRecord) {
+        state.mode = "drug";
+        state.query = popularShortcut.getAttribute("data-drug-fill") || "";
+        openRecord(popularRecord, "");
+        return;
+      }
     }
 
     var drugFill = event.target.closest("[data-drug-fill]");

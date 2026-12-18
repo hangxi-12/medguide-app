@@ -47,6 +47,34 @@ QUICK = {
         "quick_frequency_value": "一天2次",
         "quick_timing": "以水送服。",
     },
+    "食健备G202044000802": {
+        "quick_dose_label": "一次几片",
+        "quick_dose_value": "1～3片",
+        "quick_frequency_label": "一天几次",
+        "quick_frequency_value": "一天1次",
+        "quick_timing": "咀嚼或吞服；按标签用量，不要超量。",
+    },
+    "食健备G201744000194": {
+        "quick_dose_label": "一次几片",
+        "quick_dose_value": "2片",
+        "quick_frequency_label": "一天几次",
+        "quick_frequency_value": "一天2次",
+        "quick_timing": "吞服；不宜超过推荐量。",
+    },
+    "食健备G202144100644": {
+        "quick_dose_label": "一次几片",
+        "quick_dose_value": "1片",
+        "quick_frequency_label": "一天几次",
+        "quick_frequency_value": "一天1次",
+        "quick_timing": "睡前30分钟，咀嚼食用或吞服。",
+    },
+    "国食健注G20150889": {
+        "quick_dose_label": "一次几片",
+        "quick_dose_value": "1片",
+        "quick_frequency_label": "一天几次",
+        "quick_frequency_value": "一天1次",
+        "quick_timing": "睡前30分钟服用；不要白天吃。",
+    },
 }
 
 
