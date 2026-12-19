@@ -4651,6 +4651,27 @@ body.viewer-open {
 .large-text .quick-timing p {
   font-size: 18px;
 }
+/* 没有自动摘出“一次几片/一天几次”的药，直接展示说明书原文用法用量，不再显示“请按说明书” */
+.quick-raw-block {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sky-line);
+}
+.quick-raw-block .quick-key {
+  display: block;
+  margin-bottom: 6px;
+}
+.quick-raw-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.7;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.large-text .quick-raw-text {
+  font-size: 18.5px;
+}
 .quick-voice {
   margin: 12px 0 14px;
   padding: 13px 14px 11px;

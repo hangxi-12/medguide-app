@@ -2149,6 +2149,10 @@
       .filter(Boolean)
       .join("\n");
     var timing = String(record.timing_label || "").trim();
+    var timingDisplay =
+      timing.indexOf("未单列") !== -1 || /^请按说明书/.test(timing)
+        ? "说明书没有单列服用时间；每天固定时间吃，具体听医生或药师交代。"
+        : valueOrPlaceholder(record.timing_label);
     var howToTake = String(record.how_to_take_label || "").trim();
     var doseSummary = howToTake;
     if (doseSummary.length > 64) {
@@ -2190,7 +2194,7 @@
         content: valueOrPlaceholder(record.indications_plain)
       },
       { title: "怎么吃", content: valueOrPlaceholder(record.how_to_take_label) },
-      { title: "什么时候吃", content: valueOrPlaceholder(record.timing_label) },
+      { title: "什么时候吃", content: timingDisplay },
       {
         title: "忘记吃怎么办",
         content: valueOrPlaceholder(record.missed_dose_label)
@@ -3963,11 +3967,14 @@
     var fallback = {
       confident: false,
       doseLabel: "一次用多少",
-      doseValue: "请按说明书",
+      doseValue: "",
       frequencyLabel: "一天几次",
-      frequencyValue: "请按说明书",
+      frequencyValue: "",
       timing: "",
       timingText: "",
+      rawText: usefulLabel(
+        (record && (record.how_to_take_label || record.usage)) || ""
+      ),
       lowReason: "unavailable"
     };
     if (
@@ -3995,6 +4002,19 @@
     }
   }
 
+  function quickTimingFallback(record) {
+    var text = usefulLabel(record && record.timing_label);
+    if (!text) return "";
+    if (/未单列|请按说明书/.test(text)) return "";
+    return text;
+  }
+
+  function quickRawDisplay(text) {
+    text = String(text || "").replace(/\s+/g, " ").trim();
+    if (text.length > 180) return text.slice(0, 180) + "……";
+    return text;
+  }
+
   function quickRedFlag(record) {
     var text = usefulLabel(record.red_flags);
     if (!text) return "";
@@ -4014,11 +4034,41 @@
     var brand = brandLabel(record);
     var meta = [brand, record.manufacturer].filter(Boolean).join(" · ");
     var spec = [record.strength, record.dosage_form].filter(Boolean).join(" · ");
-    var valueClass = quick.confident ? "quick-value" : "quick-value fallback";
+    var rawText =
+      quick.rawText || usefulLabel(record.how_to_take_label || record.usage) || "";
+    var rawDisplay = quickRawDisplay(rawText);
     var timingText =
       quick.timingText ||
       quick.timing ||
-      (quick.confident ? "" : usefulLabel(record.timing_label));
+      (quick.confident ? "" : quickTimingFallback(record));
+    var timingHtml = timingText
+      ? '<div class="quick-timing"><span class="quick-key">怎么吃</span><p>' +
+        escapeHtml(timingText) +
+        "</p></div>"
+      : "";
+    var quickBody;
+    if (quick.confident) {
+      quickBody =
+        '<div class="quick-row"><span class="quick-key">' +
+        escapeHtml(quick.doseLabel) +
+        '</span><strong class="quick-value">' +
+        escapeHtml(quick.doseValue) +
+        "</strong></div>" +
+        '<div class="quick-row"><span class="quick-key">' +
+        escapeHtml(quick.frequencyLabel) +
+        '</span><strong class="quick-value">' +
+        escapeHtml(quick.frequencyValue) +
+        "</strong></div>" +
+        timingHtml;
+    } else {
+      quickBody =
+        '<div class="quick-raw-block"><span class="quick-key">说明书怎么用</span><p class="quick-raw-text">' +
+        escapeHtml(
+          rawDisplay || "说明书里没有可用的用法用量信息，请咨询医生或药师。"
+        ) +
+        "</p></div>" +
+        timingHtml;
+    }
     return (
       '<section class="drug-card quick-card">' +
       '<div class="quick-head">' +
@@ -4035,30 +4085,14 @@
       "</p>" +
       "</div></div>" +
       '<div class="quick-grid">' +
-      '<div class="quick-row"><span class="quick-key">' +
-      escapeHtml(quick.doseLabel) +
-      '</span><strong class="' +
-      valueClass +
-      '">' +
-      escapeHtml(quick.doseValue) +
-      "</strong></div>" +
-      '<div class="quick-row"><span class="quick-key">' +
-      escapeHtml(quick.frequencyLabel) +
-      '</span><strong class="' +
-      valueClass +
-      '">' +
-      escapeHtml(quick.frequencyValue) +
-      "</strong></div>" +
-      (timingText
-        ? '<div class="quick-timing"><span class="quick-key">怎么吃</span><p>' +
-          escapeHtml(timingText) +
-          "</p></div>"
-        : "") +
+      quickBody +
       "</div>" +
       quickRedFlag(record) +
       (quick.confident
         ? ""
-        : '<p class="quick-fallback-note">这盒药的用法没有自动提取，展开就能看到说明书原文。</p>') +
+        : rawDisplay
+        ? '<p class="quick-fallback-note">以上是说明书原文的用法用量；展开下方可以看完整说明。</p>'
+        : '<p class="quick-fallback-note">说明书没有提供用法用量信息，请咨询医生或药师。</p>') +
       "</section>"
     );
   }
