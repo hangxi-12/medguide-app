@@ -109,6 +109,11 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
+
+  // 按需语音走 Worker 的边缘缓存和浏览器 HTTP 缓存；不要由 SW 缓存边生成边播放的大流，
+  // 否则用户中途点“停止”会留下半截缓存，第二次播放可能报错。
+  if (url.pathname === "/tts") return;
+
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)

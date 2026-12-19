@@ -27,6 +27,13 @@
   var DRUG_IMAGES_URL = "./data/drug-images.json";
   var CURATED_DETAILS_URL = "./data/curated-details.json";
 
+  // 按需语音代理（Cloudflare Pages Functions）：没有预生成音频的药品，点播时实时合成小鲸鱼语音并缓存。
+  // 本地联调时走本地代理；线上走 Pages 地址（pages.dev 国内可直连，workers.dev 会被 DNS 污染）。
+  var TTS_API_BASE = IS_LOCAL
+    ? "http://127.0.0.1:8787"
+    : "https://medguide-tts-pages.pages.dev";
+  var TTS_CHUNK_LIMIT = 800;
+
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
   var STORAGE_RECENT = "medguide_recent_v1";
@@ -73,6 +80,7 @@
     speaking: false,
     speechToken: 0,
     speechAudio: null,
+    speechPreload: null,
     detailCache: {},
     curatedDetails: {},
     curatedDetailsPromise: null,
@@ -4063,7 +4071,7 @@
       '<p class="quick-voice-hint">' +
       (hasAudio
         ? "大肥鱼用大白话念给您听，点一下开始，再点停止。"
-        : "点一下，让浏览器把上面的说明念给您听。") +
+        : "点一下，按这条药的说明念给您听；首次播放现配几秒，之后秒开。") +
       "</p>" +
       '<p id="speech-status" class="status-line speech-line" aria-live="polite"></p>' +
       "</div>"
@@ -5383,6 +5391,14 @@
       }
       state.speechAudio = null;
     }
+    if (state.speechPreload) {
+      try {
+        state.speechPreload.pause();
+      } catch (error) {
+        // 忽略预加载对象的释放异常。
+      }
+      state.speechPreload = null;
+    }
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -5479,6 +5495,218 @@
     if (IS_LOCAL) return [withVersion(path)];
     // 国内直接拉 GitHub Pages 的音频可能很慢；优先走实测可用的 cdn.jsdelivr.net，卡住或失败自动回退站内。
     return [withVersion(CDN_FALLBACK + path), withVersion("./" + path)];
+  }
+
+  function splitSpeechChunks(text, limit) {
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    var chunks = [];
+    if (!clean) return chunks;
+    var max = limit || TTS_CHUNK_LIMIT;
+    while (clean.length > max) {
+      var windowText = clean.slice(0, max);
+      var cut = -1;
+      var strong = "。！？；!?;\n";
+      var i;
+      for (i = windowText.length - 1; i >= Math.floor(max * 0.35); i -= 1) {
+        if (strong.indexOf(windowText.charAt(i)) !== -1) {
+          cut = i + 1;
+          break;
+        }
+      }
+      if (cut === -1) {
+        var soft = "，,、：:";
+        for (i = windowText.length - 1; i >= Math.floor(max * 0.5); i -= 1) {
+          if (soft.indexOf(windowText.charAt(i)) !== -1) {
+            cut = i + 1;
+            break;
+          }
+        }
+      }
+      if (cut === -1) cut = max;
+      // 避免把 emoji 等代理对从中间切开。
+      var lastCode = clean.charCodeAt(cut - 1);
+      if (lastCode >= 0xd800 && lastCode <= 0xdbff && cut < clean.length) {
+        cut += 1;
+      }
+      var piece = clean.slice(0, cut).trim();
+      if (piece) chunks.push(piece);
+      clean = clean.slice(cut).trim();
+    }
+    if (clean) chunks.push(clean);
+    return chunks;
+  }
+
+  function buildTtsChunkUrl(chunk) {
+    var base = String(TTS_API_BASE || "").replace(/\/+$/, "");
+    if (!base) return "";
+    return (
+      base +
+      "/tts?text=" +
+      encodeURIComponent(chunk) +
+      "&v=" +
+      encodeURIComponent(VERSION || "")
+    );
+  }
+
+  function speakOnDemand(view, token, isAuto) {
+    var status = document.getElementById("speech-status");
+    if (!String(TTS_API_BASE || "").trim()) {
+      if (!isAuto) speakWithBrowser(view.speechText, token);
+      return;
+    }
+    var chunks = splitSpeechChunks(view.speechText, TTS_CHUNK_LIMIT);
+    if (!chunks.length) {
+      if (!isAuto) speakWithBrowser(view.speechText, token);
+      return;
+    }
+    if (isAuto) {
+      // 自动播放大概率会被浏览器拦截；按需语音要花积分，等用户真正点一下再合成。
+      if (status && !status.textContent) {
+        status.textContent =
+          "点一下“听语音播报”，小鲸鱼就按这条药的说明念给您听（首次播放现配几秒，之后秒开）。";
+      }
+      return;
+    }
+    var urls = chunks.map(buildTtsChunkUrl);
+    state.speaking = true;
+    setSpeakButton(true);
+    if (status) status.textContent = "小鲸鱼正在现配这条药的语音，马上就好…";
+
+    function clearPreload() {
+      if (state.speechPreload) {
+        try {
+          state.speechPreload.pause();
+        } catch (error) {}
+        state.speechPreload = null;
+      }
+    }
+
+    function prefetch(nextIndex) {
+      if (nextIndex >= urls.length || !urls[nextIndex]) return;
+      if (
+        state.speechPreload &&
+        state.speechPreload.getAttribute("data-chunk") === String(nextIndex)
+      ) {
+        return;
+      }
+      clearPreload();
+      try {
+        var pre = new Audio();
+        pre.preload = "auto";
+        pre.setAttribute("data-chunk", String(nextIndex));
+        pre.src = urls[nextIndex];
+        state.speechPreload = pre;
+        pre.load();
+      } catch (error) {}
+    }
+
+    function startChunk(i) {
+      if (token !== state.speechToken) return;
+      var audio;
+      if (
+        state.speechPreload &&
+        state.speechPreload.getAttribute("data-chunk") === String(i)
+      ) {
+        audio = state.speechPreload;
+        state.speechPreload = null;
+      } else {
+        audio = new Audio();
+        try {
+          audio.preload = "auto";
+        } catch (error) {}
+        audio.src = urls[i];
+      }
+      state.speechAudio = audio;
+      var started = false;
+      var failed = false;
+      var loadTimer = null;
+      function clearLoadTimer() {
+        if (loadTimer) {
+          clearTimeout(loadTimer);
+          loadTimer = null;
+        }
+      }
+      function scheduleLoadTimeout(ms) {
+        clearLoadTimer();
+        loadTimer = setTimeout(function () {
+          if (token !== state.speechToken || started || failed) return;
+          if (audio.readyState >= 2) {
+            scheduleLoadTimeout(3000);
+            return;
+          }
+          failAudio();
+        }, ms);
+      }
+      function failAudio() {
+        if (token !== state.speechToken || failed) return;
+        failed = true;
+        clearLoadTimer();
+        try {
+          audio.pause();
+        } catch (error) {}
+        if (state.speechAudio === audio) state.speechAudio = null;
+        clearPreload();
+        state.speaking = false;
+        setSpeakButton(false);
+        if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
+        speakWithBrowser(view.speechText, token);
+      }
+      audio.onplaying = function () {
+        if (token !== state.speechToken) return;
+        started = true;
+        clearLoadTimer();
+        setSpeakButton(true);
+        if (status) {
+          status.textContent =
+            urls.length > 1
+              ? "正在播放小鲸鱼语音（第 " + (i + 1) + " / " + urls.length + " 段），点一下可以停。"
+              : "正在播放小鲸鱼语音，点一下可以停。";
+        }
+        prefetch(i + 1);
+      };
+      audio.onwaiting = function () {
+        if (token !== state.speechToken || !started) return;
+        if (status) status.textContent = "正在缓冲小鲸鱼语音…";
+      };
+      audio.onended = function () {
+        if (token !== state.speechToken) return;
+        clearLoadTimer();
+        if (i + 1 < urls.length) {
+          startChunk(i + 1);
+          return;
+        }
+        state.speechAudio = null;
+        state.speaking = false;
+        setSpeakButton(false);
+        if (status) status.textContent = "朗读结束。";
+      };
+      audio.onerror = function () {
+        failAudio();
+      };
+      var playPromise;
+      try {
+        playPromise = audio.play();
+      } catch (error) {
+        failAudio();
+        return;
+      }
+      scheduleLoadTimeout(i === 0 ? 18000 : 12000);
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(function (error) {
+          if (token !== state.speechToken) return;
+          if (!started) {
+            failAudio();
+            return;
+          }
+          clearLoadTimer();
+          state.speechAudio = null;
+          state.speaking = false;
+          setSpeakButton(false);
+          if (status) status.textContent = "语音播放中断，请再点一下“听语音播报”。";
+        });
+      }
+    }
+    startChunk(0);
   }
 
   function speakResult(isAuto) {
@@ -5617,6 +5845,10 @@
         }
       };
       startAudio();
+      return;
+    }
+    if (String(TTS_API_BASE || "").trim()) {
+      speakOnDemand(view, token, isAuto);
       return;
     }
     if (isAuto) {

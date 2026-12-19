@@ -1,0 +1,7 @@
+name = "medguide-tts"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+BREEZE_VOICE_ID = "voc_8yud7hz7c9q2"

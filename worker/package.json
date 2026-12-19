@@ -1,0 +1,14 @@
+{
+  "name": "medguide-tts-worker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "按需流式 TTS 代理：BreezeBlue 小鲸鱼音色 + Cloudflare 边缘缓存",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
