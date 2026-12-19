@@ -5477,8 +5477,8 @@
     }
     if (/^https?:\/\//i.test(path)) return [withVersion(path)];
     if (IS_LOCAL) return [withVersion(path)];
-    // 国内直接拉 GitHub Pages 的音频可能很慢；优先走和药库数据相同的 jsDelivr，失败再回退站内。
-    return [withVersion(CDN_ROOT + path), withVersion("./" + path)];
+    // 国内直接拉 GitHub Pages 的音频可能很慢；优先走实测可用的 cdn.jsdelivr.net，卡住或失败自动回退站内。
+    return [withVersion(CDN_FALLBACK + path), withVersion("./" + path)];
   }
 
   function speakResult(isAuto) {
@@ -5492,11 +5492,16 @@
         stopSpeaking(true);
         return;
       }
-      // 音频已经真正播放起来时，点一下才是停止；还在加载/被拦截时点按钮应重新开始。
-      if (!state.speechAudio.paused && state.speechAudio.readyState >= 2) {
-        stopSpeaking(true);
+      if (!state.speechAudio.paused) {
+        // 已经真正播放起来时，点一下才是停止；还在加载/缓冲时不打断，让它继续加载。
+        if (state.speechAudio.readyState >= 2) {
+          stopSpeaking(true);
+        } else if (status) {
+          status.textContent = "正在加载大肥鱼语音，稍等一下…";
+        }
         return;
       }
+      // paused=true 说明自动播放被拦截或播放被暂停，下面按用户这次点击重新开始。
     }
     stopSpeaking(false);
     var record = state.payload && state.payload.record;
@@ -5519,9 +5524,17 @@
         if (status) status.textContent = "正在加载大肥鱼语音…";
         var started = false;
         var failed = false;
+        var loadTimer = null;
+        var clearLoadTimer = function () {
+          if (loadTimer) {
+            clearTimeout(loadTimer);
+            loadTimer = null;
+          }
+        };
         var failAudio = function () {
           if (token !== state.speechToken || failed) return;
           failed = true;
+          clearLoadTimer();
           try { audio.pause(); } catch (error) {}
           sourceIndex += 1;
           if (state.speechAudio === audio) state.speechAudio = null;
@@ -5538,9 +5551,21 @@
           if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
           speakWithBrowser(view.speechText, token);
         };
+        var scheduleLoadTimeout = function (ms) {
+          clearLoadTimer();
+          loadTimer = setTimeout(function () {
+            if (token !== state.speechToken || started || failed) return;
+            if (audio.readyState >= 2) {
+              scheduleLoadTimeout(2500);
+              return;
+            }
+            failAudio();
+          }, ms);
+        };
         audio.onplaying = function () {
           if (token !== state.speechToken) return;
           started = true;
+          clearLoadTimer();
           setSpeakButton(true);
           if (status) status.textContent = "正在播放大肥鱼语音，点一下可以停。";
         };
@@ -5550,6 +5575,7 @@
         };
         audio.onended = function () {
           if (token !== state.speechToken) return;
+          clearLoadTimer();
           state.speechAudio = null;
           state.speaking = false;
           setSpeakButton(false);
@@ -5565,10 +5591,13 @@
           failAudio();
           return;
         }
+        // 播放已开始但持续卡在加载中（例如 CDN 不通），超时自动切换下一个音源。
+        scheduleLoadTimeout(6500);
         if (playPromise && typeof playPromise.catch === "function") {
           playPromise.catch(function (error) {
             if (token !== state.speechToken) return;
             if (!started && isAuto && error && error.name === "NotAllowedError") {
+              clearLoadTimer();
               state.speechAudio = null;
               state.speaking = false;
               setSpeakButton(false);
@@ -5579,6 +5608,7 @@
               failAudio();
               return;
             }
+            clearLoadTimer();
             state.speechAudio = null;
             state.speaking = false;
             setSpeakButton(false);
