@@ -66,14 +66,14 @@ def normalize_speech(value):
 def build_text(r):
     name = normalize_speech(r.get("drug_name"))
     parts = [
-        f"嗨，我是大肥鱼。今天想跟你说说{name}。",
+        f"嗨，我是小鲸鱼。今天想跟你说说{name}。",
         f"它是用来干嘛的呢：{normalize_speech(r.get('indications_plain'))}",
         f"怎么吃：{normalize_speech(r.get('how_to_take_label'))}",
         f"什么时候吃比较好：{normalize_speech(r.get('timing_label'))}",
         f"这些情况要特别注意：{normalize_speech(r.get('contraindications_label'))}另外，{normalize_speech(r.get('cautions_label'))}",
         f"出现下面这些情况，要马上就医：{normalize_speech(r.get('red_flags'))}",
         f"要是忘记吃了：{normalize_speech(r.get('missed_dose_label'))}",
-        "最后唠叨一句：按时吃药，多喝温水，好好休息，早点好起来呀。我是大肥鱼，下次见。",
+        "最后唠叨一句：按时吃药，多喝温水，好好休息，早点好起来呀。我是小鲸鱼，下次见。",
     ]
     return "\n".join(p for p in parts if p and not p.endswith("："))
 
@@ -81,14 +81,14 @@ def build_text(r):
 def build_supplement_text(r):
     name = normalize_speech(r.get("product_name"))
     parts = [
-        f"嗨，我是大肥鱼。今天想跟你说说{name}。",
+        f"嗨，我是小鲸鱼。今天想跟你说说{name}。",
         "先提醒一句：保健食品不是药，不能代替药物治疗疾病。",
         f"它的保健功能是：{normalize_speech(r.get('health_function'))}",
         f"适合哪些人：{normalize_speech(r.get('suitable'))}",
         f"哪些人不适合：{normalize_speech(r.get('unsuitable'))}",
         f"怎么吃：{normalize_speech(r.get('usage'))}",
         f"要注意：{normalize_speech(r.get('cautions'))}",
-        "最后唠叨一句：保健食品按标签吃就好，身体不舒服，记得找医生或药师。我是大肥鱼，下次见。",
+        "最后唠叨一句：保健食品按标签吃就好，身体不舒服，记得找医生或药师。我是小鲸鱼，下次见。",
     ]
     return "\n".join(p for p in parts if p and not p.endswith("："))
 

@@ -4,9 +4,9 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.23/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.24/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.23/";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.24/";
   var VERSION = "v1.31.23";
   var REV = "111";
   // @build:end
@@ -2251,7 +2251,7 @@
         reviewedBy: String(record.reviewed_by || "").trim(),
         reviewDate: String(record.review_date || "").trim()
       },
-      speechText: ["嗨，我是大肥鱼。" + recordName(record)]
+      speechText: ["嗨，我是小鲸鱼。" + recordName(record)]
         .concat(
           sections.map(function (section) {
             return section.title + "：" + section.content;
@@ -2319,7 +2319,7 @@
         reviewedBy: String(record.reviewed_by || "").trim(),
         reviewDate: String(record.review_date || "").trim()
       },
-      speechText: ["嗨，我是大肥鱼。" + recordName(record) + "，保健食品"]
+      speechText: ["嗨，我是小鲸鱼。" + recordName(record) + "，保健食品"]
         .concat(
           sections.map(function (section) {
             return section.title + "：" + section.content;
