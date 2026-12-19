@@ -1,40 +1,39 @@
 # -*- coding: utf-8 -*-
-"""用本地 GPT-SoVITS 9880 服务，按小鲸鱼机器人同款音色参数生成大肥鱼播报音频。
+"""用 BreezeBlue 原版「大肥鱼（迷糊版）」音色生成用药说明播报音频。
 
-关键点（对齐机器人项目 src/dafeiyu_bot/tts.py）：
-- 参考音：D:\\voice-src\\ref_dafeiyu.wav（9.10s 主参考音）
-- 参考文本必须与参考音逐字对应；留空会走 prompt-free 模式，声音发闷、像“卡痰”的机器。
-- 音色稳定性参数：temperature 0.85 / top_k 10 / top_p 0.9。
-- 合成后做 3 点平滑去毛刺 + 峰值归一到 -1dBFS，再转 96k 单声道 mp3。
+关键点：
+- 音色是 BreezeBlue 音色库里的「大肥鱼（迷糊版）」，Voice ID：voc_8yud7hz7c9q2。
+- 这与 D:\\软件\\大肥鱼（迷糊版）.wav 试听音频是同一云端音色，不经过本地 GPT-SoVITS 克隆。
+- 模型：breeze-tts-2（Breeze TTS 2），语言：zh，输出：24kHz 单声道 128kbps MP3。
+- 需要环境变量 BRZ_API_KEY（或 BREEZE_API_KEY）；密钥只在本机环境变量里使用，不要写进仓库。
+- 计费：账户积分，中文每字 2 计费单位、10 单位 = 1 credit；18 条文本合计约 1275 credits。
 
 用法：
+    $env:BRZ_API_KEY = "brz_..."
     python scripts/tts-dafeiyu.py                  # 补缺失（15 条常见药 + 3 条首页常用保健食品）
     python scripts/tts-dafeiyu.py --force DRUG101  # 重做指定记录
     python scripts/tts-dafeiyu.py --force SUP201 SUP236 SUP258
 """
-import array
 import gzip
-import io
 import json
+import os
 import pathlib
 import re
-import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
-import wave
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "drugs.json"
 DATA_SUPP = ROOT / "data" / "supplements.json"
 OUT_DIR = ROOT / "audio" / "drugs"
 OUT_SUPP = ROOT / "audio" / "supplements"
-API = "http://127.0.0.1:9880/tts"
-REF = r"D:\voice-src\ref_dafeiyu.wav"
-PROMPT_TEXT = "谁是吃白饭的大肥鱼呀我刚才明明在认真思考只是肚子有一点点饿嘛"
-FFMPEG = r"D:\软件\实用工具\AI\tools\bin\ffmpeg.exe"
+API_BASE = "https://api.breeze.blue/v1"
+VOICE_ID = "voc_8yud7hz7c9q2"
+MODEL_ID = "breeze-tts-2"
+OUTPUT_FORMAT = "mp3_24000_128"
 SUPPLEMENT_IDS_DEFAULT = ["SUP201", "SUP236", "SUP258"]
-TARGET_PEAK = int(32767 * 0.89)
 
 
 def normalize_speech(value):
@@ -94,78 +93,102 @@ def build_supplement_text(r):
     return "\n".join(p for p in parts if p and not p.endswith("："))
 
 
-def polish_audio(wav_bytes):
-    """与机器人 tts.py 相同的 3 点平滑 + 峰值归一，保留音色与高频。"""
-    with wave.open(io.BytesIO(wav_bytes), "rb") as src:
-        nch, sw, fr, n = src.getnchannels(), src.getsampwidth(), src.getframerate(), src.getnframes()
-        raw = src.readframes(n)
-    if sw != 2 or not raw or n / float(fr) < 0.45:
-        raise RuntimeError("TTS 返回的音频为空或过短")
-    samples = array.array("h")
-    samples.frombytes(raw)
-    if max((abs(v) for v in samples), default=0) == 0:
-        raise RuntimeError("TTS 返回全静音")
-    out = array.array("h", samples)
-    for i in range(1, len(samples) - 1):
-        out[i] = int(0.25 * samples[i - 1] + 0.5 * samples[i] + 0.25 * samples[i + 1])
-    peak = max((abs(v) for v in out), default=0)
-    if peak > 0 and peak < TARGET_PEAK:
-        gain = TARGET_PEAK / peak
-        out = array.array("h", (max(-32768, min(32767, int(v * gain))) for v in out))
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as dst:
-        dst.setnchannels(nch)
-        dst.setsampwidth(sw)
-        dst.setframerate(fr)
-        dst.writeframes(out.tobytes())
-    return buf.getvalue()
+def _api_key():
+    key = os.environ.get("BRZ_API_KEY") or os.environ.get("BREEZE_API_KEY") or ""
+    key = key.strip()
+    if not key:
+        raise RuntimeError("缺少环境变量 BRZ_API_KEY（或 BREEZE_API_KEY）")
+    return key
 
 
-def synth(text, out_wav):
-    body = json.dumps(
-        {
-            "text": text,
-            "text_lang": "all_zh",
-            "ref_audio_path": REF,
-            "prompt_text": PROMPT_TEXT,
-            "prompt_lang": "all_zh",
-            "top_k": 10,
-            "top_p": 0.9,
-            "temperature": 0.85,
-            "text_split_method": "cut5",
-            "batch_size": 1,
-            "speed_factor": 1.0,
-            "streaming_mode": False,
-            "media_type": "wav",
-            "repetition_penalty": 1.35,
+def _find_ready_history(text, key):
+    """查找同一音色、同一文本的已完成历史，避免网络中断后重复扣费。"""
+    req = urllib.request.Request(
+        f"{API_BASE}/history?limit=20",
+        headers={"xi-api-key": key},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    for item in data.get("history", []):
+        if (
+            item.get("voice_id") == VOICE_ID
+            and item.get("text") == text
+            and item.get("state") == "ready"
+            and item.get("history_item_id")
+        ):
+            return item["history_item_id"]
+    return None
+
+
+def _download_history(history_id, key, out_mp3):
+    req = urllib.request.Request(
+        f"{API_BASE}/history/{history_id}/audio",
+        headers={"xi-api-key": key},
+    )
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        audio = resp.read()
+        ctype = resp.headers.get("content-type", "")
+    _save_mp3(audio, ctype, out_mp3)
+    print(f"  recovered history {history_id} -> {out_mp3.name}: {len(audio) // 1024} KB", flush=True)
+
+
+def _save_mp3(audio, ctype, out_mp3):
+    if len(audio) < 4000:
+        raise RuntimeError(f"BreezeBlue 返回音频过短：{len(audio)} bytes，content-type={ctype}")
+    if not (audio[:3] == b"ID3" or (audio[0] == 0xFF and (audio[1] & 0xE0) == 0xE0)):
+        raise RuntimeError(f"BreezeBlue 返回的不是 MP3：content-type={ctype}，头部={audio[:16]!r}")
+    tmp = out_mp3.with_suffix(".mp3.tmp")
+    tmp.write_bytes(audio)
+    os.replace(tmp, out_mp3)
+
+
+def synth(text, out_mp3):
+    """调用 BreezeBlue 同步 TTS，返回 MP3 字节并写入 out_mp3（先写临时文件，成功后替换）。"""
+    key = _api_key()
+    # 同音色同文本的已完成生成直接复用，防止超时/重跑重复扣积分
+    try:
+        reused = _find_ready_history(text, key)
+    except Exception:  # noqa: BLE001
+        reused = None
+    if reused:
+        _download_history(reused, key, out_mp3)
+        return
+    url = f"{API_BASE}/text-to-speech/{VOICE_ID}?output_format={OUTPUT_FORMAT}"
+    payload = {
+        "text": text,
+        "model_id": MODEL_ID,
+        "language_code": "zh",
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "xi-api-key": key,
         },
-        ensure_ascii=False,
-    ).encode("utf-8")
-    last = None
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(API, data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=1800) as resp:
-                audio = resp.read()
-            if len(audio) < 1000:
-                raise RuntimeError("音频过短")
-            polished = polish_audio(audio)
-            out_wav.write_bytes(polished)
-            return
-        except Exception as exc:  # noqa: BLE001
-            last = exc
-            print(f"  第 {attempt + 1} 次合成失败：{exc}", flush=True)
-            time.sleep(1)
-    raise RuntimeError(f"TTS 合成失败：{last}")
-
-
-def to_mp3(wav, mp3):
-    subprocess.run(
-        [
-            FFMPEG, "-y", "-i", str(wav), "-ac", "1", "-ar", "32000",
-            "-c:a", "libmp3lame", "-b:a", "96k", str(mp3), "-loglevel", "error",
-        ],
-        check=True,
+        method="POST",
+    )
+    started = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            audio = resp.read()
+            ctype = resp.headers.get("content-type", "")
+    except Exception as exc:  # noqa: BLE001
+        # 不立刻重发 POST：先等后台生成落盘，再从历史记录下载，避免重复扣积分
+        for _ in range(12):
+            time.sleep(5)
+            try:
+                hid = _find_ready_history(text, key)
+                if hid:
+                    _download_history(hid, key, out_mp3)
+                    return
+            except Exception:  # noqa: BLE001
+                pass
+        raise RuntimeError(f"BreezeBlue 请求失败且历史记录未找到：{exc}") from exc
+    _save_mp3(audio, ctype, out_mp3)
+    print(
+        f"  ok {out_mp3.name}: {len(audio) // 1024} KB, {time.time() - started:.1f}s",
+        flush=True,
     )
 
 
@@ -224,13 +247,9 @@ def main():
             continue
         text = build_text(rec)
         print(f"[{rid}] {rec.get('drug_name')} -> {len(text)} 字", flush=True)
-        wav = OUT_DIR / f"{rid}.wav"
-        synth(text, wav)
-        to_mp3(wav, mp3)
-        wav.unlink(missing_ok=True)
+        synth(text, mp3)
         rec["speech_audio"] = f"audio/drugs/{rid}.mp3"
         changed = True
-        print(f"[{rid}] ok {mp3.stat().st_size // 1024} KB", flush=True)
     if changed:
         DATA.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("drugs.json 已更新 speech_audio", flush=True)
@@ -252,13 +271,9 @@ def main():
             continue
         text = build_supplement_text(rec)
         print(f"[{sid}] {rec.get('product_name')} -> {len(text)} 字", flush=True)
-        wav = OUT_SUPP / f"{sid}.wav"
-        synth(text, wav)
-        to_mp3(wav, mp3)
-        wav.unlink(missing_ok=True)
+        synth(text, mp3)
         rec["speech_audio"] = f"audio/supplements/{sid}.mp3"
         supp_changed = True
-        print(f"[{sid}] ok {mp3.stat().st_size // 1024} KB", flush=True)
     if supp_changed:
         DATA_SUPP.write_text(json.dumps(supp_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("supplements.json 已更新 speech_audio", flush=True)

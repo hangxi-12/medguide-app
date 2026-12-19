@@ -291,3 +291,10 @@ icons/
 
 - 线上实测 `fastly.jsdelivr.net` 拉取音频会卡在 0 字节无响应，且不会触发 `error`；语音源改为优先 `cdn.jsdelivr.net`（实测支持 Range 206），不可用时自动回退站内 `audio/`。
 - 加载超过 6.5 秒仍无 `canplay` 自动切换下一个音源，不再无限停在“正在加载大肥鱼语音…”；加载中点击播放按钮不再重启当前加载，真正开始播放（`playing`）后才变为“停止语音”。
+
+## v1.31.23 音色回退到 BreezeBlue 原版「大肥鱼（迷糊版）」（2026-12-19）
+
+- 用户确认目标音色就是 `D:\软件\大肥鱼（迷糊版）.wav`，该试听音频与 BreezeBlue 云端音色「大肥鱼（迷糊版）」（Voice ID `voc_8yud7hz7c9q2`，Breeze TTS 2）官方试听逐样本相关度 0.999；此前本地 GPT-SoVITS 零样本克隆与微软晓晓都不是这个声音。
+- `scripts/tts-dafeiyu.py` 改为调用 BreezeBlue 官方接口生成，模型 `breeze-tts-2`、语言 `zh`、音色 `voc_8yud7hz7c9q2`、输出 24kHz 单声道 128kbps MP3；API 密钥只从环境变量 `BRZ_API_KEY` / `BREEZE_API_KEY` 读取，不写入仓库。
+- 15 条常见药 + 首页 3 条保健食品共 18 条播报全部用原版音色重新生成，播报文案保持 v1.31.20 版本不变。
+- 数据标签升到 `data-v1.31.23`，让语音 CDN 地址指向包含新音频的标签，避免继续拉到 `data-v1.31.20` 的旧克隆音频。

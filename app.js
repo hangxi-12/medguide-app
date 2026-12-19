@@ -4,9 +4,9 @@
   var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   // @build:start —— 以下版本与数据标签由 tools/build.py 从 version.json 生成，禁止手改。
   var CDN_PRIMARY =
-    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.20/";
+    "https://fastly.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.23/";
   var CDN_FALLBACK =
-    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.20/";
+    "https://cdn.jsdelivr.net/gh/hangxi-12/medguide-app@data-v1.31.23/";
   var VERSION = "v1.31.22";
   var REV = "110";
   // @build:end
