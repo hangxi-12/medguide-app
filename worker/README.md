@@ -12,15 +12,19 @@
 
 ## 部署
 
+实际线上使用 **Cloudflare Pages Functions**（`worker/pages/_worker.js`，项目 `medguide-tts-pages`）：
+
 ```powershell
 cd D:\软件\实用工具\AI\Doubao\数据\用药说明-站点仓库\worker
-npm install
 npx wrangler login
-npx wrangler secret put BREEZE_API_KEY
-npx wrangler deploy
+npx wrangler pages secret put BREEZE_API_KEY --project-name=medguide-tts-pages
+npx wrangler pages deploy pages --project-name=medguide-tts-pages --branch=main --commit-dirty=true
 ```
 
-部署后把生成的 `https://medguide-tts.<你的子域>.workers.dev` 填到 `app.js` 的 `TTS_API_BASE`。
+线上地址是 `https://medguide-tts-pages.pages.dev`，已写在 `app.js` 的 `TTS_API_BASE`。
+原因：`*.workers.dev` 在国内会被 DNS 污染直连失败，而 `*.pages.dev` 实测可直连。
+
+同逻辑的 Worker 版本也保留在 `worker/src/index.js`，部署命令为 `npx wrangler deploy`（生成 `https://medguide-tts.hangxi12.workers.dev`，国内访问需自定义域名）。
 
 ## 本地联调
 
