@@ -32,7 +32,9 @@
   var TTS_API_BASE = IS_LOCAL
     ? "http://127.0.0.1:8787"
     : "https://medguide-tts-pages.pages.dev";
-  var TTS_CHUNK_LIMIT = 800;
+  // 推荐混合版：开场一句 + 结尾用原版小鲸鱼原声切片（零积分），中间正文用免费 Edge TTS 晓伊活泼女声。
+  // 正文分段放在 200 字以内，单段合成约 4–6 秒；播放当前段时提前预取下一段，衔接更顺。
+  var TTS_CHUNK_LIMIT = 200;
 
   var STORAGE_CABINET = "medguide_cabinet_v1";
   var STORAGE_PLANS = "medguide_plans_v1";
@@ -5417,7 +5419,7 @@
     if (!("speechSynthesis" in window)) return null;
     var voices = window.speechSynthesis.getVoices() || [];
     if (!voices.length) return null;
-    var preferred = ["Xiaoxiao", "晓晓", "Xiaoyi", "晓伊", "Huihui", "慧慧"];
+    var preferred = ["Xiaoyi", "晓伊", "Xiaoxiao", "晓晓", "Huihui", "慧慧"];
     var chinese = voices.filter(function (voice) {
       return /^zh[-_]CN/i.test(voice.lang || "");
     });
@@ -5548,29 +5550,64 @@
     );
   }
 
+  function buildVoiceClipUrl(path) {
+    var version = encodeURIComponent(VERSION || "");
+    return "./" + path + (version ? "?v=" + version : "");
+  }
+
+  // 混合播报顺序：原版开场一句 → 晓伊正文若干段（按实际说明内容）→ 原版结尾。
+  // 原版开场/结尾来自首页预生成的原声切片，不消耗任何积分。
+  function buildHybridSpeechParts(view) {
+    var text = String((view && view.speechText) || "").trim();
+    if (!text) return [];
+    var isSupplement = Boolean(view && view.product && !view.drug);
+    var body = text.replace(/^嗨，我是小鲸鱼。/, "");
+    var closingIndex = body.indexOf("最后唠叨一句");
+    if (closingIndex >= 0) body = body.slice(0, closingIndex);
+    body = body.replace(/[。；;，,\s]+$/g, "").trim();
+    var parts = [
+      { voice: true, url: buildVoiceClipUrl("audio/voice/open.mp3") }
+    ];
+    var chunks = splitSpeechChunks(body, TTS_CHUNK_LIMIT);
+    chunks.forEach(function (chunk) {
+      parts.push({ voice: false, url: buildTtsChunkUrl(chunk) });
+    });
+    parts.push({
+      voice: true,
+      url: buildVoiceClipUrl(
+        isSupplement
+          ? "audio/voice/end-supplement.mp3"
+          : "audio/voice/end-drug.mp3"
+      )
+    });
+    return parts;
+  }
+
   function speakOnDemand(view, token, isAuto) {
     var status = document.getElementById("speech-status");
     if (!String(TTS_API_BASE || "").trim()) {
       if (!isAuto) speakWithBrowser(view.speechText, token);
       return;
     }
-    var chunks = splitSpeechChunks(view.speechText, TTS_CHUNK_LIMIT);
-    if (!chunks.length) {
+    var parts = buildHybridSpeechParts(view);
+    if (!parts.length) {
       if (!isAuto) speakWithBrowser(view.speechText, token);
       return;
     }
     if (isAuto) {
-      // 自动播放大概率会被浏览器拦截；按需语音要花积分，等用户真正点一下再合成。
+      // 自动播放大概率会被浏览器拦截；按需语音等用户真正点一下再合成。
       if (status && !status.textContent) {
         status.textContent =
           "点一下“听语音播报”，小鲸鱼就按这条药的说明念给您听（首次播放现配几秒，之后秒开）。";
       }
       return;
     }
-    var urls = chunks.map(buildTtsChunkUrl);
+    var urls = parts.map(function (part) {
+      return part.url;
+    });
     state.speaking = true;
     setSpeakButton(true);
-    if (status) status.textContent = "小鲸鱼正在现配这条药的语音，马上就好…";
+    if (status) status.textContent = "小鲸鱼正在准备这条药的语音，马上就好…";
 
     function clearPreload() {
       if (state.speechPreload) {
@@ -5657,8 +5694,9 @@
         clearLoadTimer();
         setSpeakButton(true);
         if (status) {
-          status.textContent =
-            urls.length > 1
+          status.textContent = parts[i].voice
+            ? "正在播放小鲸鱼语音，点一下可以停。"
+            : urls.length > 1
               ? "正在播放小鲸鱼语音（第 " + (i + 1) + " / " + urls.length + " 段），点一下可以停。"
               : "正在播放小鲸鱼语音，点一下可以停。";
         }
@@ -5706,6 +5744,8 @@
         });
       }
     }
+    // 先预取正文第一段（现配合成要几秒），同时立刻播放本地原版开场一句。
+    prefetch(1);
     startChunk(0);
   }
 

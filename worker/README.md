@@ -1,43 +1,35 @@
-# medguide-tts · 按需语音代理
+# medguide-tts · 按需语音代理（免费 Edge TTS 版）
 
-用药说明站点是纯静态 GitHub Pages，不能放 BreezeBlue 的 API Key。这个 Worker 就是其他 App 常用的那套做法：
+用药说明站点是纯静态 GitHub Pages，不能把任何 API Key 放在前端。按需播报现在改用**免费的微软 Edge 在线朗读（Edge TTS）**，不再消耗 BreezeBlue 积分：
 
-1. 前端点“听语音播报” → 把这条药的播报稿按句切成 ≤800 字的段；
-2. 浏览器请求 `GET /tts?text=...&v=v1.31.25`；
-3. Worker 用服务端 Secret `BREEZE_API_KEY` 调 BreezeBlue 流式接口（小鲸鱼音色 `voc_8yud7hz7c9q2`）；
-4. BreezeBlue 一边合成，Worker 一边把 MP3 流回浏览器，首包约 3 秒就能开口；
-5. 同时按文本哈希写入 Cloudflare 边缘缓存与浏览器缓存，第二次任何人听同一条都是秒开、不再扣积分。
+1. 前端点“听语音播报” → 按这条药/保健食品的实际说明文字（去掉固定开场与结尾）切成 ≤200 字的段；
+2. 浏览器播放顺序：**原版小鲸鱼开场一句**（`audio/voice/open.mp3`）→ **Edge TTS 晓伊活泼女声**（`zh-CN-XiaoyiNeural`）逐段播报正文 → **原版小鲸鱼结尾**（药品 `audio/voice/end-drug.mp3` / 保健食品 `audio/voice/end-supplement.mp3`）；
+3. 每段正文请求 `GET /tts?text=...&v=v1.31.26`；
+4. Pages Function 用 Sec-MS-GEC v2 令牌连接微软 Edge 朗读 WebSocket（协议移植自开源 `node-edge-tts` 1.2.12），一边收音频帧一边流回浏览器；
+5. 当前段播放时提前预取下一段，浏览器缓存 30 天；Edge TTS 暂时失败时前端自动回退到浏览器自带中文语音（优先选“晓伊”）。
 
-不用为 8783 条药品批量预生成音频，只有真正被点击的药品才会调用一次合成。
+不用为 8783 条药品批量预生成音频，只有真正被点击的药品才会实时合成，全程免费、不限条数。Edge TTS 是微软 Edge 浏览器“朗读”功能的在线接口，非官方开放 API，可能限流或变更，因此保留了浏览器朗读兜底。
 
 ## 部署
 
-实际线上使用 **Cloudflare Pages Functions**（`worker/pages/_worker.js`，项目 `medguide-tts-pages`）：
+线上使用 **Cloudflare Pages Functions**（`worker/pages/_worker.js`，项目 `medguide-tts-pages`），不需要任何 Secret：
 
 ```powershell
 cd D:\软件\实用工具\AI\Doubao\数据\用药说明-站点仓库\worker
-npx wrangler login
-npx wrangler pages secret put BREEZE_API_KEY --project-name=medguide-tts-pages
 npx wrangler pages deploy pages --project-name=medguide-tts-pages --branch=main --commit-dirty=true
 ```
 
 线上地址是 `https://medguide-tts-pages.pages.dev`，已写在 `app.js` 的 `TTS_API_BASE`。
 原因：`*.workers.dev` 在国内会被 DNS 污染直连失败，而 `*.pages.dev` 实测可直连。
 
-同逻辑的 Worker 版本也保留在 `worker/src/index.js`，部署命令为 `npx wrangler deploy`（生成 `https://medguide-tts.hangxi12.workers.dev`，国内访问需自定义域名）。
+`worker/src/index.js` 是 v1.31.25 的旧 BreezeBlue 代理版本，仅作历史备份，不再部署。
 
 ## 本地联调
 
-```powershell
-# worker/.dev.vars 写入（不要提交到 git）
-# BREEZE_API_KEY=brz_xxx
-npx wrangler dev --port 8787
-```
-
-然后浏览器打开 `http://127.0.0.1:8787/health` 应返回 `{"ok":true,"configured":true,...}`。
+`app.js` 在 localhost 下把 `TTS_API_BASE` 指向 `http://127.0.0.1:8787`；可以本地起一个同路径的代理/模拟服务，或直接把请求转发到线上 `https://medguide-tts-pages.pages.dev/tts`。
 
 ## 接口
 
-- `GET /health`：返回是否已配置密钥。
-- `GET /tts?text=<≤1000字>&v=<版本>`：返回 `audio/mpeg` 流；命中缓存时响应头带 `X-TTS-Cache: HIT`，否则 `MISS`。
-- 仅允许来自 `https://hangxi-12.github.io`、本地 localhost 或没有 Origin/Referer 的自测请求。
+- `GET /health`：返回 `{"ok":true,"engine":"edge-tts","voice":"zh-CN-XiaoyiNeural",...}`。
+- `GET /tts?text=<≤1000字>&v=<版本>[&voice=...][&rate=+0%][&pitch=+0Hz]`：返回 `audio/mpeg` 流；响应头带 `X-TTS-Engine: edge-xiaoyi-v1`、`X-TTS-Voice`、`X-TTS-Cache: HIT|MISS`。
+- 仅允许来自 `https://hangxi-12.github.io`、jsDelivr、本地 localhost 或没有 Origin/Referer 的自测请求。
