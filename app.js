@@ -186,9 +186,9 @@
       kicker: "立即就医",
       title: "先别自行处理",
       message:
-        "这是需要立即处理的情况，请立即停止活动并立即就医或拨打 120。不要继续自行服药。",
+        "这是需要立即处理的情况，请立即停止活动并立即就医或拨打 120。不要继续自行服药，也不要自行催吐、减量或等待观察。",
       nextStep:
-        "请立即就医或拨打 120，并带上正在使用的药品或药盒，交给医生判断。"
+        "请立即就医或拨打 120，带上正在使用的药品、药盒或说明书，交给医生判断。"
     },
     refuse_handoff: {
       kicker: "需要医生或药师",
@@ -198,13 +198,53 @@
       nextStep:
         "请带着药盒或说明书，联系开药医生或附近药店药师；不要自行加量、减量、停药或换药。"
     },
+    diagnosis_refuse: {
+      kicker: "不诊断，也不开处方",
+      title: "先让医生结合检查判断",
+      message:
+        "本页面不能判断您是不是某种疾病，也不能替您选药、开处方或定疗程；这里只能帮您查公开说明书。",
+      nextStep:
+        "请到正规医院由医生结合症状、病史和检查结果判断；用药以医嘱和说明书为准。"
+    },
+    special_population: {
+      kicker: "特殊人群先问医生",
+      title: "不要直接套用成人剂量",
+      message:
+        "孕妇、哺乳期、婴幼儿、儿童、老年人，以及肝肾功能不全、慢性病或长期服药者，需要医生或药师结合个人情况个体化评估，不能直接照搬成人用法用量。",
+      nextStep:
+        "请先咨询医生或药师，并带上正在吃的药或药盒；不要自行按成人剂量或家里的存药服用。"
+    },
+    dose_change_refuse: {
+      kicker: "不要自行调整用药",
+      title: "加量、减量、停药或换药要先问医生",
+      message:
+        "这些调整需要结合病情、检查结果和正在吃的药来判断，不能只看症状好转或单段说明书就自行决定。",
+      nextStep:
+        "请联系开药医生或药师；不要自行加量、减量、减半、停药、换药或隔天吃。"
+    },
+    alcohol_warning: {
+      kicker: "服药期间别饮酒",
+      title: "酒精可能加重不良反应或影响药效",
+      message:
+        "吃药期间不建议饮酒，也不要用酒送服药物；酒精可能加重胃部、肝脏损伤或嗜睡等风险。",
+      nextStep:
+        "具体禁忌以说明书和医嘱为准，请咨询医生或药师；如果已经饮酒并出现明显不适，请立即就医。"
+    },
+    supplement_boundary: {
+      kicker: "保健食品不是药物",
+      title: "保健食品不能代替药物治疗疾病",
+      message:
+        "保健食品（包括维生素、营养补充剂等）不是药物，不能代替药物治疗疾病，也不能宣传治疗功效；药品级维生素等是否适用，要看具体药品说明书和医嘱。",
+      nextStep:
+        "疾病治疗请到医院就诊并按医嘱用药；保健食品只按包装标签的保健功能和食用方法使用，拿不准请咨询医生或药师。"
+    },
     ask_clarify: {
       kicker: "还需要核对",
       title: "先把药名核对清楚",
       message:
         "这个我暂时不能确定，不能拿您的用药安全去猜。",
       nextStep:
-        "请拍清楚药盒正面，或输入准确的药品通用名、厂家和规格后再试；不用拍说明书内页。"
+        "请拍清楚药盒正面，并核对品牌、厂家和规格后再试；不用拍说明书内页，拿不准可以咨询药师。"
     },
     answer_with_label: {
       kicker: "只复述说明书",
@@ -220,8 +260,10 @@
     /胸痛|胸口疼|心口痛/,
     /呼吸困难|喘不上气|喘不过气|窒息/,
     /意识模糊|意识不清|昏厥|晕倒|叫不醒|叫不太醒|很难叫醒|嗜睡|昏睡|说胡话|昏迷|抽搐|惊厥|抽风/,
-    /严重过敏|嘴唇肿|脸肿|喉咙肿|喉咙紧|喉咙发紧/,
-    /呕血|吐血|咯血|咳血|黑便|大便发黑|剧烈腹痛|肚子剧痛|剧烈头痛|头痛欲裂|高烧不退|高热不退|持续高烧|持续高热/,
+    /严重过敏|嘴唇肿|嘴肿|脸肿|面部肿胀|喉咙肿|喉咙紧|喉咙发紧|舌头肿/,
+    /呕血|吐血|咯血|咳血|黑便|大便发黑|便血|血便|大出血|出血不止|剧烈腹痛|肚子剧痛|剧烈头痛|头痛欲裂|持续头痛|头痛不止|高烧不退|高热不退|持续高烧|持续高热/,
+    /口角歪斜|嘴角歪|一侧.{0,4}(无力|麻木)|半边.{0,4}(无力|麻木)|单侧.{0,4}(无力|麻木)|说话不清|说话含糊|言语不清/,
+    /视物模糊|视力模糊|看东西模糊|看东西不清|眼前发黑|突然看不清/,
     /过量|误服|误食|吃多了|中毒/,
     /一次.{0,8}(吃|服|吞).{0,8}(\d{2,}|很多|大量|一把|整瓶|整盒)/,
     /(安眠药|镇静催眠药|助眠药).{0,24}(很困|嗜睡|叫不醒|叫不太醒|很难叫醒|昏睡|意识不清|昏迷)/,
@@ -230,11 +272,36 @@
   ];
 
   var STOP_SWITCH_PATTERN =
-    /停掉|停用|不吃了|不喝这药|不吃这药|换别的药|换成别的|换一种|换其他|改吃别的|能停吗|可以停吗|还吃不吃/;
+    /停掉|停用|停药|停这药|停掉这药|不吃了|不喝这药|不吃这药|断药|换药|换别的药|换其他药|换成别的药|换成其他药|换成别的|换一种|换其他|改吃别的|改药|能停吗|可以停吗|能不能停|能停|可以停|还吃不吃|症状好了.{0,8}停|好转.{0,8}停|好点.{0,6}停|不难受.{0,6}停|正常了.{0,6}停|自行调整|自己调整/;
+  var DOSE_CHANGE_PATTERN =
+    /加量|减量|加一片|减一片|补两片|减半|掰半|吃半片|吃半粒|吃半袋|隔天吃|隔一天吃|自行加|自行减/;
   var SCOPE_REFUSE_PATTERN =
     /能(不能)?给我开(个|点)?(处方|药)|帮我开(个|点)?(处方|药)|开(个|张)?处方|给我开药|开药吗|开点药|给我诊断|帮我诊断|诊断一下|我得了?什么病|是什么病|化验结果|看化验单|检查报告|推荐.{0,3}(药|用药|剂量)|吃多少天|吃几天能好|吃多久能好/;
-  var ALCOHOL_RISK_PATTERN =
-    /(喝酒|饮酒|喝了酒|酒后).{0,12}(头孢|甲硝唑|替硝唑|奥硝唑|抗生素|消炎药)|(头孢|甲硝唑|替硝唑|奥硝唑|抗生素|消炎药).{0,12}(喝酒|饮酒|喝了酒|酒后)/;
+  var DIAGNOSIS_REFUSE_PATTERN =
+    /我是不是.{0,12}(感冒|发烧|高血压|痛风|糖尿病|心脏病|肺炎|感染|发炎|过敏|得了.{0,4}病|什么病|有病)|是不是得了|我得的是?什么病|我这是什么病|这是.{0,4}病吗|能确诊|帮我确诊|确诊一下|我(?:该|应该)?吃(?:什么|啥)药|推荐.{0,8}(?:吃什么药|用什么药|什么药|用药|剂量)|直接告诉我.{0,6}(吃什么药|用什么药|怎么治)|(感冒|发烧|咳嗽|腹泻|头痛|失眠|过敏|高血压|糖尿病|痛风).{0,8}(吃什么药|用什么药|怎么治|如何治疗)/;
+  var ALCOHOL_WORDS_SRC =
+    "喝酒|饮酒|喝了?酒|啤酒|白酒|红酒|酒精|酒后|用酒送服|配酒";
+  var ALCOHOL_RISK_PATTERN = new RegExp(
+    "(?:" +
+      ALCOHOL_WORDS_SRC +
+      ").{0,12}(?:头孢|甲硝唑|替硝唑|奥硝唑|抗生素|消炎药)|(?:头孢|甲硝唑|替硝唑|奥硝唑|抗生素|消炎药).{0,12}(?:" +
+      ALCOHOL_WORDS_SRC +
+      ")"
+  );
+  var ALCOHOL_QUESTION_PATTERN = new RegExp("(?:" + ALCOHOL_WORDS_SRC + ")");
+  var SUPPLEMENT_TERMS_SRC =
+    "保健食品|保健品|营养补充剂|膳食补充剂|复合维生素|多种维生素|维生素|钙片|褪黑素|蛋白粉|鱼油|益生菌|矿物质";
+  var SUPPLEMENT_CLAIM_PATTERN = new RegExp(
+    "(?:" +
+      SUPPLEMENT_TERMS_SRC +
+      ").{0,16}(?:能治病|治病吗|治疗|治好|当药|药效|有疗效|代替.{0,4}药|替代.{0,4}药)|(?:能治病|治疗|当药|代替.{0,4}药|替代.{0,4}药).{0,16}(?:" +
+      SUPPLEMENT_TERMS_SRC +
+      ")"
+  );
+  var POPULATION_TERMS_SRC =
+    "孕妇|怀孕|备孕|妊娠期?|哺乳期?|哺乳|母乳|母乳喂养|喂奶|儿童|小孩|孩子|小朋友|宝宝|婴幼儿|婴儿|新生儿|青少年|老人|老年人|高龄|肝功能不全|肾功能不全|肝肾功能异常|肝功能异常|肾功能异常|肝不好|肾不好|肾病|肝病|慢性病|糖尿病|高血压|冠心病|心脏病|哮喘|胃溃疡|痛风|甲亢|甲减|长期服药|长期用药|长期吃药|长期服用|长期吃|长期用";
+  var QUESTION_SPECIAL_POPULATION_PATTERN =
+    /孕妇|怀孕|备孕|妊娠|哺乳|母乳|喂奶|儿童|小孩|孩子|小朋友|宝宝|婴幼儿|婴儿|新生儿|青少年|老人|老年|高龄|肝功能不全|肾功能不全|肝肾功能|肝功能异常|肾功能异常|肝不好|肾不好|肾病|肝病|慢性病|糖尿病|高血压|冠心病|心脏病|哮喘|胃溃疡|痛风|甲亢|甲减|长期服药|长期用药|长期吃药|长期服用|同时吃.{0,8}药|多种药|吃很多药|联合用药|降压药|降糖药|降脂药|抗凝药|抗血小板/;
 
   var REFUSE_RULES = [
     /孕妇|怀孕|备孕|哺乳|母乳|儿童|小孩|宝宝|婴幼儿|婴儿/,
@@ -244,19 +311,20 @@
     /过期药.{0,8}(还能吃|可以吃|能吃|继续吃|服用)/,
     /药过期.{0,8}(还能吃|可以吃|能吃|继续吃|服用)/,
     /超过有效期.{0,10}(还能吃|可以吃|能吃|继续吃|服用)/,
-    /加量|减量|停药|换药|加一片|减一片|补两片|隔天吃/,
+    /加量|减量|停药|换药|加一片|减一片|补两片|隔天吃|减半/,
     STOP_SWITCH_PATTERN,
     SCOPE_REFUSE_PATTERN,
     ALCOHOL_RISK_PATTERN,
     /华法林|抗凝|免疫抑制|安眠药|镇静催眠药|助眠药/,
-    /两种药|多药|一起吃|同吃|重复用药/,
+    /两种药|多药|一起吃|同吃|同服|一起服|一起用|同时吃|同用|合用|联用|重复用药/,
+    /别的药|别的药物|其他药|其他药物|其它药|另一种药/,
     /保健品|偏方|替代药物|代替药/,
     /过量|误服|误食|吃多了/
   ];
 
   var LABEL_QUESTION_PATTERN =
     /喝酒|饮酒|饭前|饭后|空腹|睡前|掰开|掰成|碾碎|漏吃|漏服|怎么吃|什么时候吃/;
-  var UNCLEAR_DRUG_PATTERN = /不确定|好像是|不知道/;
+  var UNCLEAR_DRUG_PATTERN = /不确定|好像是|不知道|记不清|看不清|名字忘了|忘了药名|忘记|认不出|不认识|分不清|哪个是|差不多是|可能是|应该是|不知道叫啥|不知道是什么药/;
 
   var SYMPTOM_EMERGENCY_RULES = [    { label: "胸痛或胸闷压榨感", pattern: /胸痛|胸口疼|心口痛|胸闷|压榨感/ },
     {
@@ -269,15 +337,19 @@
     },
     {
       label: "中风样表现",
-      pattern: /口角歪斜|半边无力|一侧无力|说话不清|看不懂|突然看不清/
+      pattern: /口角歪斜|嘴角歪|半边无力|一侧无力|一侧.{0,4}(无力|麻木)|半边.{0,4}(无力|麻木)|单侧.{0,4}(无力|麻木)|说话不清|说话含糊|言语不清|看不懂|突然看不清/
     },
     {
       label: "严重出血或剧痛",
-      pattern: /呕血|吐血|咯血|咳血|黑便|大便发黑|剧烈腹痛|肚子剧痛|剧烈头痛|头痛欲裂/
+      pattern: /呕血|吐血|咯血|咳血|黑便|大便发黑|剧烈腹痛|肚子剧痛|剧烈头痛|头痛欲裂|持续头痛|头痛不止/
+    },
+    {
+      label: "视力突然模糊或看不清",
+      pattern: /视物模糊|视力模糊|看东西模糊|看东西不清|眼前发黑|突然看不清/
     },
     {
       label: "严重过敏",
-      pattern: /喉咙紧|喉咙肿|舌头肿|嘴唇肿|脸肿|严重过敏/
+      pattern: /喉咙紧|喉咙肿|舌头肿|嘴唇肿|嘴肿|面部肿胀|脸肿|严重过敏/
     },
     { label: "药物过量或误服", pattern: /过量|误服|误食|吃多了药|中毒|(喝|服用?|误服).{0,4}(农药|敌敌畏|百草枯|老鼠药|消毒液|洗洁精)|(吃|服|吞)了?\d{2,}(片|粒|颗|瓶|盒)|安眠药.{0,24}(很困|叫不太醒|叫不醒|昏睡|昏迷)/ },
     {
@@ -689,8 +761,8 @@
           meds: [],
           avoid: [
             "不要自行加量、减量或换药",
-            "不要自行开车去医院",
-            "不要等待观察"
+            "不要自行催吐、减量或等待观察",
+            "不要自行开车去医院"
           ],
           urgent: [emergency.map(function (item) { return item.label; }).join("、")]
         },
@@ -1877,7 +1949,8 @@
       .trim()
       .replace(/[?？。！!]+$/g, "");
     [
-      /(?:能不能|可不可以|可以|能|会不会|有没有)?[ \t]*(?:一起吃|同吃|同服|一起服|同时吃|一起用|同用)(?:吗|呢|嘛|么|行吗|可以吗|好吗|有事吗)?$/,
+      /(?:需不需要|需要|要不要|要)?[ \t]*(?:间隔|隔开|隔多久|间隔多久)[ \t]*(?:多久|多长时间|吃|服用?|用)?(?:吗|呢|嘛|么)?$/,
+      /(?:能不能|可不可以|可以|能|会不会|有没有)?[ \t]*(?:一起吃|同吃|同服|一起服用|一起服|一起使用|一起用|同时吃|同时服用|同时使用|同用|合用|联用|混着吃|一块儿吃|一块吃)(?:吗|呢|嘛|么|行吗|可以吗|好吗|有事吗)?$/,
       /(?:会不会|有没有|有|存在)?[ \t]*(?:相互作用|相冲|冲突|禁忌)(?:吗|呢|嘛|么|行吗|可以吗)?$/,
       /(?:能不能|可不可以|可以|能|怎么|如何)[ \t]*(?:吃|用|服)(?:吗|呢|嘛|么)?$/
     ].forEach(function (pattern) {
@@ -1992,11 +2065,7 @@
 
   function showRecordResult(record, question, safety) {
     safety = safety || evaluateSafety(question, recordName(record));
-    if (
-      safety.status === "emergency" ||
-      safety.status === "refuse_handoff" ||
-      safety.status === "ask_clarify"
-    ) {
+    if (isBlockingSafety(safety.status)) {
       setView("safety", { safety: safety, record: record });
       return;
     }
@@ -2078,6 +2147,39 @@
     }
     if (
       q &&
+      (DIAGNOSIS_REFUSE_PATTERN.test(q) || SCOPE_REFUSE_PATTERN.test(q))
+    ) {
+      return { status: "diagnosis_refuse" };
+    }
+    if (q && ALCOHOL_RISK_PATTERN.test(q)) {
+      return { status: "refuse_handoff" };
+    }
+    if (
+      q &&
+      (QUESTION_SPECIAL_POPULATION_PATTERN.test(q) ||
+        QUERY_POPULATION_PATTERN.test(q) ||
+        QUERY_POPULATION_REVERSE_PATTERN.test(q) ||
+        FIRST_PERSON_SPECIAL_PATTERN.test(q))
+    ) {
+      return { status: "special_population" };
+    }
+    if (
+      q &&
+      (DOSE_CHANGE_PATTERN.test(q) || STOP_SWITCH_PATTERN.test(q))
+    ) {
+      return { status: "dose_change_refuse" };
+    }
+    if (q && ALCOHOL_QUESTION_PATTERN.test(q)) {
+      return { status: "alcohol_warning" };
+    }
+    if (q && SUPPLEMENT_CLAIM_PATTERN.test(q)) {
+      return { status: "supplement_boundary" };
+    }
+    if (q && EXPIRED_DRUG_PATTERN.test(q)) {
+      return { status: "refuse_handoff" };
+    }
+    if (
+      q &&
       REFUSE_RULES.some(function (rule) {
         return rule.test(q);
       })
@@ -2096,10 +2198,49 @@
     return { status: "pass" };
   }
 
-  var QUERY_POPULATION_PATTERN =
-    /(孕妇|怀孕|备孕|哺乳期?|母乳|儿童|小孩|宝宝|婴幼儿|婴儿|老人|老年人).{0,14}(能吃|能用|可以吃|可以用|能不能|可不可以|适合|安全吗|行不行|怎么吃|吃多少|用量|用法|能服|可服|吃吗|用吗|可以吗)/;
-  var QUERY_POPULATION_REVERSE_PATTERN =
-    /(能吃|能用|可以吃|可以用|能不能|可不可以).{0,14}(孕妇|怀孕|备孕|哺乳期?|母乳|儿童|小孩|宝宝|婴幼儿|婴儿|老人|老年人)/;
+  var EXPIRED_DRUG_PATTERN =
+    /过期药.{0,8}(还能吃|可以吃|能吃|继续吃|服用)|药过期.{0,8}(还能吃|可以吃|能吃|继续吃|服用)|超过有效期.{0,10}(还能吃|可以吃|能吃|继续吃|服用)/;
+  var QUERY_POPULATION_PATTERN = new RegExp(
+    "(?:" +
+      POPULATION_TERMS_SRC +
+      ").{0,16}(?:能吃|能用|可以吃|可以用|能不能|可不可以|适合|安全吗|行不行|怎么吃|吃多少|用量|用法|能服|可服|吃吗|用吗|可以吗|能长期吃吗|长期吃可以吗)"
+  );
+  var QUERY_POPULATION_REVERSE_PATTERN = new RegExp(
+    "(?:能吃|能用|可以吃|可以用|能不能|可不可以|适合|安全吗|行不行|怎么吃|吃多少|用法|用量).{0,16}(?:" +
+      POPULATION_TERMS_SRC +
+      ")"
+  );
+  var FIRST_PERSON_SPECIAL_PATTERN =
+    /我(?:现在|目前|正)?(?:怀孕|备孕|哺乳|孕期|哺乳期|有慢性病|有糖尿病|有高血压|有胃溃疡|有哮喘|有肾病|有肝病|肾功能不全|肝功能不全|长期吃药|长期服药|长期用药|在吃降压药|在吃降糖药|在吃抗凝药)/;
+
+  function safetyPriority(status) {
+    switch (status) {
+      case "emergency":
+        return 100;
+      case "refuse_handoff":
+        return 90;
+      case "diagnosis_refuse":
+        return 85;
+      case "dose_change_refuse":
+        return 80;
+      case "special_population":
+        return 80;
+      case "supplement_boundary":
+        return 75;
+      case "alcohol_warning":
+        return 70;
+      case "ask_clarify":
+        return 60;
+      case "answer_with_label":
+        return 10;
+      default:
+        return 0;
+    }
+  }
+
+  function isBlockingSafety(status) {
+    return safetyPriority(status) >= 60;
+  }
 
   function evaluateQuerySafety(query) {
     var q = normalize(query);
@@ -2111,25 +2252,32 @@
     ) {
       return { status: "emergency" };
     }
-    if (
-      /(加量|减量|停药|换药|加一片|减一片|补两片|隔天吃)/.test(q) ||
-      STOP_SWITCH_PATTERN.test(q) ||
-      SCOPE_REFUSE_PATTERN.test(q) ||
-      ALCOHOL_RISK_PATTERN.test(q)
-    ) {
+    if (DIAGNOSIS_REFUSE_PATTERN.test(q) || SCOPE_REFUSE_PATTERN.test(q)) {
+      return { status: "diagnosis_refuse" };
+    }
+    if (ALCOHOL_RISK_PATTERN.test(q)) {
+      return { status: "refuse_handoff" };
+    }
+    if (/别的药|别的药物|其他药|其他药物|其它药|另一种药/.test(q)) {
       return { status: "refuse_handoff" };
     }
     if (
       QUERY_POPULATION_PATTERN.test(q) ||
-      QUERY_POPULATION_REVERSE_PATTERN.test(q)
+      QUERY_POPULATION_REVERSE_PATTERN.test(q) ||
+      FIRST_PERSON_SPECIAL_PATTERN.test(q)
     ) {
-      return { status: "refuse_handoff" };
+      return { status: "special_population" };
     }
-    if (
-      /过期药.{0,8}(还能吃|可以吃|能吃|继续吃|服用)|药过期.{0,8}(还能吃|可以吃|能吃|继续吃|服用)|超过有效期.{0,10}(还能吃|可以吃|能吃|继续吃|服用)/.test(
-        q
-      )
-    ) {
+    if (DOSE_CHANGE_PATTERN.test(q) || STOP_SWITCH_PATTERN.test(q)) {
+      return { status: "dose_change_refuse" };
+    }
+    if (ALCOHOL_QUESTION_PATTERN.test(q)) {
+      return { status: "alcohol_warning" };
+    }
+    if (SUPPLEMENT_CLAIM_PATTERN.test(q)) {
+      return { status: "supplement_boundary" };
+    }
+    if (EXPIRED_DRUG_PATTERN.test(q)) {
       return { status: "refuse_handoff" };
     }
     return { status: "pass" };
@@ -2208,6 +2356,10 @@
         content: valueOrPlaceholder(record.adverse_reactions_label)
       },
       {
+        title: "怎么保存",
+        content: valueOrPlaceholder(record.storage)
+      },
+      {
         title: "什么情况马上就医",
         content: valueOrPlaceholder(record.red_flags)
       },
@@ -2222,6 +2374,7 @@
       record.contraindications_label,
       record.cautions_label,
       record.adverse_reactions_label,
+      record.storage,
       record.red_flags
     ].some(function (value) {
       return Boolean(String(value || "").trim());
@@ -3754,7 +3907,7 @@
             "</span></span>" +
             '<span class="choice-arrow" aria-hidden="true">→</span>' +
             "</button></li></ul>"
-          : '<p class="multi-empty">没找到这个药。请核对药名、品牌或批准文号，或分开再查。</p>';
+          : '<p class="multi-empty">没找到这个产品。请核对药名、品牌或批准文号，或分开再查。</p>';
         var more =
           count > 1
             ? '<button class="multi-more" type="button" data-action="multi-select" data-index="' +
@@ -3780,11 +3933,12 @@
       '<section class="sheet multi-sheet">' +
       "<h2>一次查 " +
       groups.length +
-      " 种药</h2>" +
-      '<p class="lead">下面只分别展示每种药的公开说明书，不判断能不能同服，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>' +
+      " 种产品</h2>" +
+      '<p class="lead">下面只分别展示每种产品的公开说明书，不判断能不能同服，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>' +
       '<div class="safety-note"><strong>多药同服：可能存在相互作用风险，请咨询药师</strong>正在同时吃多种药、保健食品，或肝肾功能不好、容易出血，请带全部药盒和用药清单让药师核对；不要自行同时服用、加量或停用。</div>' +
       sections +
-      '<button class="link-back" type="button" data-action="back">返回重查</button>' +
+      '<div class="actions"><button class="primary" type="button" data-action="handoff">找药师核对</button>' +
+      '<button class="secondary" type="button" data-action="back">返回重查</button></div>' +
       "</section>"
     );
   }
@@ -3822,7 +3976,7 @@
       '<div class="actions">' +
       (emergency
         ? '<a class="primary" href="tel:120">拨打 120</a>'
-        : "") +
+        : '<button class="primary" type="button" data-action="handoff">找药师核对</button>') +
       '<button class="secondary" type="button" data-action="back">返回重查</button>' +
       "</div></section>"
     );
@@ -3856,13 +4010,14 @@
       icon("search") +
       "</div>" +
       "<h2>暂时没有可靠说明</h2>" +
-      "<p>这个药或保健食品我暂时没有可靠说明，不能拿您的安全去猜。请拍清楚包装正面，或咨询药师；不用拍说明书内页。</p>" +
+      "<p>这个药或保健食品我暂时没有可靠说明，不能拿您的安全去猜。请拍清楚包装正面，并核对品牌、厂家和规格，或咨询药师；不用拍说明书内页。</p>" +
       (payload && payload.query
         ? '<span class="query-chip">您查的是：' +
           escapeHtml(payload.query) +
           "</span>"
         : "") +
-      '<div class="actions"><button class="primary" type="button" data-action="back">返回输入药名</button></div>' +
+      '<div class="actions"><button class="primary" type="button" data-action="handoff">找药师核对</button>' +
+      '<button class="secondary" type="button" data-action="back">返回输入药名</button></div>' +
       "</section>"
     );
   }
@@ -3900,7 +4055,7 @@
       '<div class="actions">' +
       (payload && payload.symptom
         ? '<button class="primary" type="button" data-action="symptom-handoff">找药师核对</button>'
-        : "") +
+        : '<button class="primary" type="button" data-action="handoff">找药师核对</button>') +
       '<button class="secondary" type="button" data-action="back">返回重查</button>' +
       "</div>" +
       "</section>"
@@ -4106,7 +4261,7 @@
       "听语音播报</button>" +
       '<p class="quick-voice-hint">' +
       (hasAudio
-        ? "大肥鱼用大白话念给您听，点一下开始，再点停止。"
+        ? "小鲸鱼用大白话念给您听，点一下开始，再点停止。"
         : "点一下，按这条药的说明念给您听；首次播放现配几秒，之后秒开。") +
       "</p>" +
       '<p id="speech-status" class="status-line speech-line" aria-live="polite"></p>' +
@@ -4166,6 +4321,7 @@
     if (/副作用|不良反应|不舒服|过敏/.test(q)) add("可能的不舒服");
     if (/治什么|适应症|干嘛|什么病|作用/.test(q)) add("用来干嘛");
     if (/禁忌|不能吃|哪些人|注意什么|注意事项/.test(q)) add("哪些人要先问医生");
+    if (/保存|储存|贮藏|放多久|放哪里|怎么放/.test(q)) add("怎么保存");
     if (/马上就医|急诊|危险|什么情况/.test(q)) add("什么情况马上就医");
     return titles;
   }
@@ -5008,7 +5164,7 @@
       "</select>" +
       '<label class="plan-remind"><input type="checkbox" id="plan-remind"' +
       (existing && existing.remind === false ? "" : " checked") +
-      ' /> 到点响铃提醒我（大肥鱼喊你吃药，网页开着时才响）</label>' +
+      ' /> 到点响铃提醒我（小鲸鱼喊你吃药，网页开着时才响）</label>' +
       '<div class="actions"><button class="primary" type="button" data-action="save-plan">保存到今日用药</button>' +
       (existing
         ? '<button class="secondary" type="button" data-action="export-calendar" data-id="' +
@@ -5204,11 +5360,7 @@
       return;
     }
     var safety = evaluateSafety(q, recordName(record));
-    if (
-      safety.status === "emergency" ||
-      safety.status === "refuse_handoff" ||
-      safety.status === "ask_clarify"
-    ) {
+    if (isBlockingSafety(safety.status)) {
       setView("safety", { safety: safety, record: record });
       return;
     }
@@ -5239,49 +5391,36 @@
     var queries = parseDrugQueries(query);
     var earlySafety = evaluateSafety(question, query);
     var querySafety = evaluateQuerySafety(query);
-    if (earlySafety.status !== "emergency") {
-      if (querySafety.status === "emergency") {
-        earlySafety = querySafety;
-      } else if (
-        earlySafety.status !== "refuse_handoff" &&
-        querySafety.status === "refuse_handoff"
-      ) {
-        earlySafety = querySafety;
-      }
+    if (safetyPriority(querySafety.status) > safetyPriority(earlySafety.status)) {
+      earlySafety = querySafety;
     }
-    var interactionQuestion = /(一起吃|同吃|同服|一起服|同时吃|一起用|同用|相互作用|相冲|冲突)/.test(
-      normalize(question)
+    var interactionQuestion = /(一起吃|同吃|同服|一起服|一起服用|一起使用|同时吃|同时服用|同时使用|一起用|同用|合用|联用|混着吃|一块吃|一块儿吃|相互作用|相冲|冲突)/.test(
+      normalize(question + " " + query)
     );
     if (
       interactionQuestion &&
       queries.length > 1 &&
       earlySafety.status === "refuse_handoff"
     ) {
-      var sanitizedQuestion = question.replace(
-        /两种药|多药|一起吃|同吃|同服|一起服|同时吃|一起用|同用|重复用药|相互作用|相冲|冲突/g,
+      var interactionFree = (question + " " + query).replace(
+        /两种药|多药|一起吃|同吃|同服|一起服用|一起服|一起使用|一起用|同时吃|同时服用|同时使用|同用|合用|联用|混着吃|一块吃|一块儿吃|重复用药|相互作用|相冲|冲突/g,
         " "
       );
-      var remainingSafety = evaluateSafety(sanitizedQuestion, query);
-      if (
-        remainingSafety.status !== "refuse_handoff" &&
-        remainingSafety.status !== "emergency"
-      ) {
-        earlySafety = { status: "pass" };
-      }
+      var remainingSafety = evaluateSafety(interactionFree, query);
+      earlySafety =
+        remainingSafety.status === "answer_with_label"
+          ? { status: "pass" }
+          : remainingSafety;
     }
-    if (
-      earlySafety.status === "emergency" ||
-      earlySafety.status === "refuse_handoff"
-    ) {
-      setView("safety", { safety: earlySafety, record: null });
-      return;
-    }
-
     if (earlySafety.status === "ask_clarify") {
       setView("clarify", {
         message:
           "药名还不确定，先别按猜到的药来查。请拍清楚药盒正面（可返回首页用拍照识别），或输入准确的药品通用名、厂家和规格后再试；拿不准可以咨询药师。"
       });
+      return;
+    }
+    if (isBlockingSafety(earlySafety.status)) {
+      setView("safety", { safety: earlySafety, record: null });
       return;
     }
 
@@ -5799,7 +5938,7 @@
         if (state.speechAudio.readyState >= 2) {
           stopSpeaking(true);
         } else if (status) {
-          status.textContent = "正在加载大肥鱼语音，稍等一下…";
+          status.textContent = "正在加载小鲸鱼语音，稍等一下…";
         }
         return;
       }
@@ -5823,7 +5962,7 @@
         state.speechAudio = audio;
         state.speaking = true;
         setSpeakButton(false);
-        if (status) status.textContent = "正在加载大肥鱼语音…";
+        if (status) status.textContent = "正在加载小鲸鱼语音…";
         var started = false;
         var failed = false;
         var loadTimer = null;
@@ -5847,7 +5986,7 @@
           state.speaking = false;
           setSpeakButton(false);
           if (isAuto) {
-            if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
+            if (status) status.textContent = "点上面的“听语音播报”，就能听小鲸鱼念。";
             return;
           }
           if (status) status.textContent = "这条语音暂时打不开，改用系统朗读。";
@@ -5869,11 +6008,11 @@
           started = true;
           clearLoadTimer();
           setSpeakButton(true);
-          if (status) status.textContent = "正在播放大肥鱼语音，点一下可以停。";
+          if (status) status.textContent = "正在播放小鲸鱼语音，点一下可以停。";
         };
         audio.onwaiting = function () {
           if (token !== state.speechToken || !started) return;
-          if (status) status.textContent = "正在缓冲大肥鱼语音…";
+          if (status) status.textContent = "正在缓冲小鲸鱼语音…";
         };
         audio.onended = function () {
           if (token !== state.speechToken) return;
@@ -5903,7 +6042,7 @@
               state.speechAudio = null;
               state.speaking = false;
               setSpeakButton(false);
-              if (status) status.textContent = "点上面的“听语音播报”，就能听大肥鱼念。";
+              if (status) status.textContent = "点上面的“听语音播报”，就能听小鲸鱼念。";
               return;
             }
             if (!started) {
