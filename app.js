@@ -1566,7 +1566,7 @@
     );
   }
 
-  function packageThumbHtml(record) {
+  function packageThumbHtml(record, lazy) {
     var src = imageValue(record, "front");
     var local = savedBoxPhoto(record);
     var real = realImageFor(record);
@@ -1578,7 +1578,9 @@
         escapeHtml(src) +
         '" alt="' +
         escapeHtml(recordName(record)) +
-        '包装图" loading="eager" />' +
+        '包装图" loading="' +
+        (lazy ? "lazy" : "eager") +
+        '" decoding="async" />' +
         (tag
           ? '<span class="thumb-photo-tag' +
             (local ? " local" : "") +
@@ -1691,7 +1693,7 @@
       '<li><button class="choice-btn choice-card-rich" type="button" data-action="select" data-id="' +
       escapeHtml(recordId(record)) +
       '">' +
-      packageThumbHtml(record) +
+      packageThumbHtml(record, true) +
       '<span class="choice-main">' +
       '<span class="choice-top">' +
       typeBadgeHtml(record) +
@@ -2841,8 +2843,10 @@
       (state.data && Array.isArray(state.data.categories) && state.data.categories) ||
       [];
     if (!categories.length) return "";
+    var photoCounts = categoryPhotoCounts();
     var items = categories
       .map(function (item) {
+        var photoCount = photoCounts[item.id] || 0;
         return (
           '<button class="category-card" type="button" data-action="category" data-category="' +
           escapeHtml(item.id) +
@@ -2855,7 +2859,9 @@
           "</strong>" +
           "<span>" +
           item.count +
-          " 条</span>" +
+          " 条 · 实拍 " +
+          photoCount +
+          " 张</span>" +
           "</button>"
         );
       })
@@ -5207,6 +5213,17 @@
     );
   }
 
+  function categoryPhotoCounts() {
+    var counts = {};
+    approvedRecords().forEach(function (record) {
+      if (!savedBoxPhoto(record) && !realImageFor(record)) return;
+      (record.categories || []).forEach(function (id) {
+        if (id) counts[id] = (counts[id] || 0) + 1;
+      });
+    });
+    return counts;
+  }
+
   function categoryRecordsFor(categoryId) {
     var records = approvedRecords().filter(function (record) {
       return (record.categories || []).indexOf(categoryId) !== -1;
@@ -5233,6 +5250,18 @@
     var hasMore = total > matches.length;
     var remaining = Math.max(total - matches.length, 0);
     var percent = total ? Math.min(100, Math.round((matches.length / total) * 100)) : 0;
+    var photoTotal =
+      typeof payload.photoTotal === "number"
+        ? payload.photoTotal
+        : matches.filter(function (record) {
+            return savedBoxPhoto(record) || realImageFor(record);
+          }).length;
+    var photoNote =
+      photoTotal >= CATEGORY_PAGE_SIZE
+        ? "本类已有实拍药盒图 " + photoTotal + " 张，首屏优先展示有图的条目；"
+        : "本类现有实拍药盒图 " +
+          photoTotal +
+          " 张，已全部排在首屏，其余条目后续继续补图；";
     var items = matches.map(recordSummaryCardHtml).join("");
     return (
       '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
@@ -5241,12 +5270,16 @@
       '<section class="sheet category-sheet">' +
       '<div class="category-head"><h2>' +
       escapeHtml(category.name || "分类药库") +
-      '</h2><span class="category-count">共 ' +
+      '</h2><div class="category-badges"><span class="category-count">共 ' +
       total +
-      " 条</span></div>" +
+      ' 条</span><span class="category-photo-badge">实拍图 ' +
+      photoTotal +
+      " 张</span></div></div>" +
       '<p class="lead">按说明书用途粗分，共 ' +
       total +
-      " 条。优先把有实拍药盒图的条目排在前面，每张卡片先列成分、用途、用法和禁忌摘要；" +
+      " 条。" +
+      photoNote +
+      "每张卡片先列成分、用途、用法和禁忌摘要；" +
       (hasMore ? "点「加载更多」继续往下看。" : "") +
       "这不是诊断，同一种药可能同时出现在其他分类里。</p>" +
       '<div class="catalog-progress" aria-live="polite"><div class="catalog-progress-text"><span>已显示 <strong>' +
@@ -6793,9 +6826,13 @@
       )[0];
       if (category) {
         var categoryMatches = categoryRecordsFor(categoryId);
+        var categoryPhotoTotal = categoryMatches.filter(function (record) {
+          return savedBoxPhoto(record) || realImageFor(record);
+        }).length;
         var categoryPayload = {
           category: category,
           total: categoryMatches.length,
+          photoTotal: categoryPhotoTotal,
           limit: CATEGORY_PAGE_SIZE,
           matches: categoryMatches.slice(0, CATEGORY_PAGE_SIZE)
         };

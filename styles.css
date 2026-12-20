@@ -5299,3 +5299,28 @@ body.viewer-open {
     display: none;
   }
 }
+
+/* v1.31.30 · 分类实拍图覆盖标识 */
+.category-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.category-badges .category-count {
+  margin-top: 3px;
+}
+
+.category-photo-badge {
+  padding: 4px 9px;
+  border: 1px solid #bfdccb;
+  border-radius: 999px;
+  background: #eaf6ef;
+  color: #1f6b45;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
