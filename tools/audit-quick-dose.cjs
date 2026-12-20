@@ -52,6 +52,17 @@ for (const [name, text, confident, dose, frequency] of parserCases) {
 }
 if (parserFailures) process.exitCode = 1;
 
+const timed = quick.build({
+  drug_name: "测试药",
+  how_to_take_label: "口服。一次1片，一日3次，饭后服用。"
+});
+const timedOk = timed.confident &&
+  timed.doseValue === "1片" &&
+  timed.frequencyValue === "一天3次" &&
+  timed.timing === "饭后";
+console.log(timedOk ? "PASS" : "FAIL", "服用时间独立展示 =>", timed.doseValue, timed.frequencyValue, timed.timing);
+if (!timedOk) process.exitCode = 1;
+
 const out = path.join(ROOT, "..", "用药说明-首屏高置信100条-js.csv");
 const pyCsv = path.join(ROOT, "..", "用药说明-首屏高置信100条.csv");
 let sample = high.slice(0, 100);

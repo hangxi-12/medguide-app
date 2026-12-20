@@ -335,7 +335,7 @@
       doseValue: dose,
       frequencyLabel:
         frequency.indexOf("每") === 0 ? "多久一次" : "一天几次",
-      frequencyValue: frequency + (timing ? " · " + timing : ""),
+      frequencyValue: frequency,
       timing: timing,
       timingText: "",
       rawText: rawText,
