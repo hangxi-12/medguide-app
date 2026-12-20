@@ -42,6 +42,7 @@
   var STORAGE_RECENT_SYMPTOM = "medguide_recent_symptom_v1";
   var STORAGE_BOX_PHOTOS = "medguide_box_photos_v1";
   var STORAGE_LARGE = "medguide_large_v1";
+  var CATEGORY_PAGE_SIZE = 20;
 
   function readLargePreference() {
     try {
@@ -98,7 +99,10 @@
     recentSymptom: readJsonStore(STORAGE_RECENT_SYMPTOM, null),
     boxPhotos: readJsonStore(STORAGE_BOX_PHOTOS, {}),
     boxPhotoDrafts: {},
-    drugImages: {}
+    drugImages: {},
+    recordDetails: {},
+    shardPromises: {},
+    listDetailFailed: false
   };
 
   if (!Array.isArray(state.cabinet)) state.cabinet = [];
@@ -1594,6 +1598,119 @@
     );
   }
 
+  function shortFactText(value, limit) {
+    var text = String(value || "")
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/[●•·]/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[：:。；;、\s]+/, "")
+      .trim();
+    if (!text) return "";
+    if (text.length > limit) {
+      text = text.slice(0, limit).replace(/[，,、；;：:\s]+$/, "");
+      return text + "…";
+    }
+    return text;
+  }
+
+  function otcBadgeHtml(record, detail) {
+    var value = String(
+      (detail && detail.otc_status) || (record && record.otc_status) || ""
+    ).trim();
+    if (!value) return "";
+    if (/OTC|非处方/i.test(value)) {
+      return '<span class="otc-badge is-otc">OTC 非处方药</span>';
+    }
+    if (value.indexOf("处方") !== -1) {
+      return '<span class="otc-badge is-rx">处方药</span>';
+    }
+    return "";
+  }
+
+  function ingredientSummary(record, detail) {
+    var raw = String((detail && detail.active_ingredient) || "")
+      .replace(/\b(?:rowspan|colspan)\s*=\s*["']?\d+["']?/gi, " ")
+      .replace(/^【[^】]{1,16}】\s*[:：]?\s*/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!raw) return "";
+    if (/【化学名称】|【化学结构式】|【分子式】/.test(raw)) {
+      var match = raw.match(/本品主要成[份分]为?[:：]?\s*([^，。；]{2,24})/);
+      if (match) return match[1];
+      var name = recordName(record);
+      var form = String((record && record.dosage_form) || "").trim();
+      if (form && name.length > form.length && name.slice(-form.length) === form) {
+        name = name.slice(0, -form.length);
+      }
+      return name;
+    }
+    var cut = raw.search(/【化学结构式】|【分子式】|【化学名称】|【主要成分及其化学名称】/);
+    if (cut > 0) raw = raw.slice(0, cut);
+    return raw.trim();
+  }
+
+  function recordFactsHtml(detail, record) {
+    if (!detail) {
+      return (
+        '<span class="choice-facts is-loading"><span class="choice-fact-loading">' +
+        (state.listDetailFailed
+          ? "说明书摘要暂未加载，点开可看完整说明。"
+          : "正在读取成分、用途和用法…") +
+        "</span></span>"
+      );
+    }
+    var rows = [];
+    function add(label, value, maxLength) {
+      var text = shortFactText(value, maxLength);
+      if (!text) return;
+      rows.push(
+        '<span class="choice-fact"><b>' +
+          label +
+          '</b><span class="fact-text">' +
+          escapeHtml(text) +
+          "</span></span>"
+      );
+    }
+    add("成分", ingredientSummary(record, detail), 48);
+    add("用于", detail.indications_plain, 96);
+    add("用法", detail.how_to_take_label, 90);
+    add("禁忌", detail.contraindications_label, 76);
+    if (!rows.length) return "";
+    return '<span class="choice-facts">' + rows.join("") + "</span>";
+  }
+
+  function recordSummaryCardHtml(record) {
+    var detail = detailForRecord(record);
+    var brand = brandLabel(detail || record) || brandLabel(record);
+    var meta = [
+      record.manufacturer || "厂家未注明",
+      record.strength || "规格未注明",
+      record.dosage_form || "剂型未注明"
+    ];
+    return (
+      '<li><button class="choice-btn choice-card-rich" type="button" data-action="select" data-id="' +
+      escapeHtml(recordId(record)) +
+      '">' +
+      packageThumbHtml(record) +
+      '<span class="choice-main">' +
+      '<span class="choice-top">' +
+      typeBadgeHtml(record) +
+      otcBadgeHtml(record, detail) +
+      (brand ? '<span class="choice-brand">' + escapeHtml(brand) + "</span>" : "") +
+      "</span>" +
+      "<strong>" +
+      escapeHtml(recordName(record)) +
+      "</strong>" +
+      '<span class="choice-meta">' +
+      escapeHtml(meta.join(" · ")) +
+      "</span>" +
+      recordFactsHtml(detail, record) +
+      "</span>" +
+      '<span class="choice-arrow" aria-hidden="true">→</span>' +
+      "</button></li>"
+    );
+  }
+
 
 
   function emptySupplementData() {
@@ -1944,6 +2061,66 @@
     };
   }
 
+  function productFilterValue() {
+    return state.productFilter === "drug" || state.productFilter === "supplement"
+      ? state.productFilter
+      : "all";
+  }
+
+  function productScopeName(filter) {
+    if (filter === "drug") return "药品";
+    if (filter === "supplement") return "保健食品";
+    return "产品";
+  }
+
+  function matchesForFilter(query, filter) {
+    var previous = state.productFilter;
+    state.productFilter = filter === "drug" || filter === "supplement" ? filter : "all";
+    var result = findMatches(query);
+    state.productFilter = previous;
+    return result;
+  }
+
+  function scopeBannerHtml(filter) {
+    if (filter !== "drug" && filter !== "supplement") return "";
+    return (
+      '<p class="scope-banner is-' +
+      filter +
+      '"><strong>当前筛选：仅' +
+      productScopeName(filter) +
+      "</strong>" +
+      (filter === "supplement"
+        ? "只列保健食品，已排除药品；保健食品不是药，不能代替药物治疗疾病。"
+        : "只列药品，已排除保健食品。") +
+      "</p>"
+    );
+  }
+
+  function notFoundPayload(query, queries) {
+    var filter = productFilterValue();
+    var otherFilter =
+      filter === "drug" ? "supplement" : filter === "supplement" ? "drug" : "";
+    var otherExamples = [];
+    if (otherFilter) {
+      (queries && queries.length ? queries : [query]).forEach(function (part) {
+        matchesForFilter(part, otherFilter)
+          .records.slice(0, 1)
+          .forEach(function (record) {
+            var name = recordName(record);
+            if (otherExamples.indexOf(name) === -1 && otherExamples.length < 3) {
+              otherExamples.push(name);
+            }
+          });
+      });
+    }
+    return {
+      query: query,
+      filter: filter,
+      otherFilter: otherFilter,
+      otherExamples: otherExamples
+    };
+  }
+
   function cleanDrugQueryPart(value) {
     var text = String(value || "")
       .trim()
@@ -2015,6 +2192,122 @@
     return state.curatedDetailsPromise;
   }
 
+  function loadDetailShard(shard) {
+    shard = String(shard || "").trim().toLowerCase();
+    if (state.detailCache[shard]) return Promise.resolve(state.detailCache[shard]);
+    if (state.shardPromises[shard]) return state.shardPromises[shard];
+    var urls = [
+      DETAILS_BASE + shard + ".json?v=" + REV,
+      DETAILS_FALLBACK_BASE + shard + ".json?v=" + REV
+    ];
+    var promise = (async function () {
+      var payload = null;
+      var lastError = null;
+      for (var i = 0; i < urls.length; i += 1) {
+        try {
+          var response = await fetch(urls[i]);
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+          payload = await response.json();
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      if (!payload) {
+        throw lastError || new Error("详情分片加载失败");
+      }
+      var records = Array.isArray(payload.records) ? payload.records : [];
+      state.detailCache[shard] = records;
+      return records;
+    })();
+    state.shardPromises[shard] = promise;
+    promise.then(
+      function () {
+        delete state.shardPromises[shard];
+      },
+      function () {
+        delete state.shardPromises[shard];
+      }
+    );
+    return promise;
+  }
+
+  function detailForRecord(record) {
+    if (!record || recordType(record) === "supplement") return record;
+    if (hasFullDrugDetail(record)) return record;
+    var id = recordId(record);
+    if (state.recordDetails[id]) return state.recordDetails[id];
+    var shard = String(record.detail_shard || "").trim().toLowerCase();
+    var full = null;
+    if (/^[a-f0-9]{2}$/.test(shard)) {
+      var cached = state.detailCache[shard];
+      if (cached) {
+        full = cached.filter(function (item) {
+          return recordId(item) === id;
+        })[0];
+      }
+    } else if (state.curatedDetails[id]) {
+      full = state.curatedDetails[id];
+    }
+    if (!full) return null;
+    var merged = Object.assign({}, record, full);
+    state.recordDetails[id] = merged;
+    return merged;
+  }
+
+  function hydrateListDetails(records, isCurrent) {
+    var list = records || [];
+    var before = {};
+    var shardSet = {};
+    var shards = [];
+    var needCurated = false;
+    list.forEach(function (record) {
+      var id = recordId(record);
+      if (!id || before[id] !== undefined) return;
+      var detail = detailForRecord(record);
+      before[id] = Boolean(detail);
+      if (detail) return;
+      var shard = String(record.detail_shard || "").trim().toLowerCase();
+      if (/^[a-f0-9]{2}$/.test(shard)) {
+        if (!state.detailCache[shard] && !shardSet[shard]) {
+          shardSet[shard] = true;
+          shards.push(shard);
+        }
+      } else {
+        needCurated = true;
+      }
+    });
+    if (!shards.length && !needCurated) return;
+    var tasks = shards.map(function (shard) {
+      return loadDetailShard(shard).catch(function () {
+        return null;
+      });
+    });
+    if (needCurated) {
+      tasks.push(
+        loadCuratedDetails().catch(function () {
+          return null;
+        })
+      );
+    }
+    Promise.all(tasks).then(function () {
+      if (typeof isCurrent === "function" && !isCurrent()) return;
+      var changed = false;
+      var stillMissing = false;
+      list.forEach(function (record) {
+        var id = recordId(record);
+        if (before[id] === undefined) return;
+        var detail = detailForRecord(record);
+        if (!before[id] && detail) changed = true;
+        if (!detail) stillMissing = true;
+      });
+      if (stillMissing) state.listDetailFailed = true;
+      if (changed || stillMissing) render();
+    });
+  }
+
   async function loadRecordDetail(record) {
     if (!record || recordType(record) === "supplement" || hasFullDrugDetail(record)) {
       return record;
@@ -2026,37 +2319,7 @@
       return curatedRecord ? Object.assign({}, record, curatedRecord) : record;
     }
 
-    var cached = state.detailCache[shard];
-    if (cached) {
-      var cachedRecord = cached.filter(function (item) {
-        return recordId(item) === recordId(record);
-      })[0];
-      return cachedRecord ? Object.assign({}, record, cachedRecord) : null;
-    }
-
-    var urls = [
-      DETAILS_BASE + shard + ".json?v=" + REV,
-      DETAILS_FALLBACK_BASE + shard + ".json?v=" + REV
-    ];
-    var payload = null;
-    var lastError = null;
-    for (var i = 0; i < urls.length; i += 1) {
-      try {
-        var response = await fetch(urls[i]);
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
-        payload = await response.json();
-        break;
-      } catch (error) {
-        lastError = error;
-      }
-    }
-    if (!payload) {
-      throw lastError || new Error("详情分片加载失败");
-    }
-    var records = Array.isArray(payload.records) ? payload.records : [];
-    state.detailCache[shard] = records;
+    var records = await loadDetailShard(shard);
     var full = records.filter(function (item) {
       return recordId(item) === recordId(record);
     })[0];
@@ -3545,6 +3808,37 @@
         ? state.supplements.pending_count
         : 0);
     var photo = state.photo ? photoPreviewHtml() : "";
+    var filter = productFilterValue();
+    var filterCopy =
+      filter === "drug"
+        ? {
+            scope: "只查药品",
+            note: "只搜国药准字药品（" + drugCount + " 条），不混入保健食品。",
+            label: "输入药品名、品牌、拼音或批准文号",
+            placeholder: "阿司匹林、布洛芬、氯雷他定…",
+            button: "查药品",
+            hint: "当前只在药品库里查；多种药一起查只并列说明书，不判断同服。"
+          }
+        : filter === "supplement"
+          ? {
+              scope: "只查保健食品",
+              note:
+                "只搜保健食品（" +
+                supplementCount +
+                " 条），不混入药品；保健食品不是药，不能代替药物治疗疾病。",
+              label: "输入保健食品名、品牌或备案号",
+              placeholder: "维生素C、钙片、褪黑素…",
+              button: "查保健食品",
+              hint: "当前只在保健食品库里查；只复述包装标签，不写成治疗功效。"
+            }
+          : {
+              scope: "全部（药品 + 保健食品）",
+              note: "两类都会显示，结果里用“药品 / 保健食品”标签分开标注。",
+              label: "输入药名、保健食品名、品牌、拼音或批准文号",
+              placeholder: "阿司匹林、维生素C、钙片…",
+              button: "查",
+              hint: "可查药品或保健食品；用顿号或逗号可一次查多种，只并列展示，不判断同服。"
+            };
 
     var filterOptions = [
       ["all", "全部"],
@@ -3552,7 +3846,7 @@
       ["supplement", "保健食品"]
     ]
       .map(function (item) {
-        var active = state.productFilter === item[0];
+        var active = filter === item[0];
         return (
           '<button class="seg-chip' +
           (active ? " is-active" : "") +
@@ -3567,45 +3861,85 @@
       })
       .join("");
 
+    var popularRow = function (label, items, type) {
+      return (
+        '<div class="popular-row" aria-label="' +
+        label +
+        '">' +
+        '<span class="popular-label">' +
+        label +
+        "</span>" +
+        items
+          .map(function (item) {
+            return (
+              '<button class="chip" type="button" data-drug-fill="' +
+              item.name +
+              '" data-popular-id="' +
+              item.id +
+              '" data-popular-type="' +
+              type +
+              '">' +
+              item.name +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    };
+
     var drugPanel =
-      '<label class="search-label" for="drug-name">输入药名、品牌、拼音或批准文号</label>' +
-      '<div class="search-shell">' +
-      icon("search") +
-      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="阿司匹林、布洛芬…" value="' +
-      escapeHtml(state.query) +
-      '" />' +
-      '<button class="search-btn" type="submit"' + (state.loading ? " disabled" : "") + '>查</button>' +
-      "</div>" +
-      '<p class="multi-hint">多种药一起查：用顿号或逗号分开，只并列说明书，不判断同服。</p>' +
+      '<p class="field-label filter-label">先选查哪类</p>' +
       '<div class="product-filter seg-row" role="group" aria-label="查哪类产品">' +
       filterOptions +
       "</div>" +
-      '<div class="popular-row" aria-label="常见药和保健食品">' +
-      '<span class="popular-label">常见</span>' +
-      [
-        { name: "阿司匹林", id: "DRUG101" },
-        { name: "布洛芬", id: "DRUG102" },
-        { name: "对乙酰氨基酚", id: "DRUG103" },
-        { name: "氯雷他定", id: "DRUG104" },
-        { name: "蒙脱石散", id: "DRUG105" },
-        { name: "口服补液盐", id: "DRUG106" },
-        { name: "维生素C", id: "SUP201" },
-        { name: "钙片", id: "SUP236" },
-        { name: "褪黑素", id: "SUP258" }
-      ]
-        .map(function (item) {
-          return (
-            '<button class="chip" type="button" data-drug-fill="' +
-            item.name +
-            '" data-popular-id="' +
-            item.id +
-            '">' +
-            item.name +
-            "</button>"
-          );
-        })
-        .join("") +
+      '<p class="filter-scope is-' +
+      filter +
+      '" role="status"><strong>当前：' +
+      filterCopy.scope +
+      "</strong>" +
+      filterCopy.note +
+      "</p>" +
+      '<label class="search-label" for="drug-name">' +
+      filterCopy.label +
+      "</label>" +
+      '<div class="search-shell">' +
+      icon("search") +
+      '<input id="drug-name" class="search-input" name="drugName" type="text" autocomplete="off" placeholder="' +
+      filterCopy.placeholder +
+      '" value="' +
+      escapeHtml(state.query) +
+      '" />' +
+      '<button class="search-btn" type="submit"' +
+      (state.loading ? " disabled" : "") +
+      ">" +
+      filterCopy.button +
+      "</button>" +
       "</div>" +
+      '<p class="multi-hint">' +
+      filterCopy.hint +
+      "</p>" +
+      popularRow(
+        "常见药品",
+        [
+          { name: "阿司匹林", id: "DRUG101" },
+          { name: "布洛芬", id: "DRUG102" },
+          { name: "对乙酰氨基酚", id: "DRUG103" },
+          { name: "氯雷他定", id: "DRUG104" },
+          { name: "蒙脱石散", id: "DRUG105" },
+          { name: "口服补液盐", id: "DRUG106" }
+        ],
+        "drug"
+      ) +
+      popularRow(
+        "常见保健食品",
+        [
+          { name: "维生素C", id: "SUP201" },
+          { name: "钙片", id: "SUP236" },
+          { name: "褪黑素", id: "SUP258" }
+        ],
+        "supplement"
+      ) +
       '<div class="chip-row" aria-label="常见问题">' +
       '<button class="chip" type="button" data-question="怎么吃">怎么吃</button>' +
       '<button class="chip" type="button" data-question="饭前还是饭后">饭前饭后</button>' +
@@ -3770,7 +4104,11 @@
       '<p class="mode-hint">' +
       (state.mode === "symptom"
         ? "不知道药名：说症状、人群和时长，先看危险信号。"
-        : "知道药名或品牌：先选对药盒，再看公开说明书。") +
+        : filter === "supplement"
+          ? "当前只查保健食品：先选对包装，再看标签；保健食品不是药，不能代替治疗。"
+          : filter === "drug"
+            ? "当前只查药品：先选对药盒，再看公开说明书。"
+            : "知道药名或品牌：先选对药盒，再看公开说明书。") +
       "</p>" +
       '<form id="search-form" novalidate>' +
       (state.mode === "symptom" ? symptomPanel : drugPanel) +
@@ -3826,47 +4164,30 @@
 
   function selectionHtml(payload) {
     var matches = payload.matches || [];
-    var items = matches
-      .map(function (record) {
-        var brand = brandLabel(record);
-        return (
-          '<li><button class="choice-btn" type="button" data-action="select" data-id="' +
-          escapeHtml(recordId(record)) +
-          '">' +
-          packageThumbHtml(record) +
-          '<span class="choice-main">' +
-          '<span class="choice-top">' +
-          typeBadgeHtml(record) +
-          (brand
-            ? '<span class="choice-brand">' + escapeHtml(brand) + "</span>"
-            : "") +
-          "</span>" +
-          "<strong>" +
-          escapeHtml(recordName(record)) +
-          "</strong><span>" +
-          escapeHtml(record.manufacturer || "厂家未注明") +
-          " · " +
-          escapeHtml(record.strength || "规格未注明") +
-          " · " +
-          escapeHtml(record.dosage_form || "剂型未注明") +
-          "</span></span>" +
-          '<span class="choice-arrow" aria-hidden="true">→</span>' +
-          "</button></li>"
-        );
-      })
-      .join("");
+    var items = matches.map(recordSummaryCardHtml).join("");
     var total = typeof payload.total === "number" ? payload.total : matches.length;
+    var filter = productFilterValue();
+    var filtered = filter !== "all";
+    var scope = productScopeName(filter);
     return (
       '<section class="sheet">' +
       '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
       icon("arrowLeft") +
-      "返回</button><span>选择具体产品</span></div>" +
-      "<h2>找到 " +
-      total +
-      " 个结果" +
+      "返回</button><span>" +
+      (filtered ? "选择具体" + scope : "选择具体产品") +
+      "</span></div>" +
+      "<h2>" +
+      (filtered ? "找到 " + total + " 条" + scope : "找到 " + total + " 个结果") +
       (total > matches.length ? "（显示前 " + matches.length + " 个）" : "") +
       "</h2>" +
-      '<p class="lead">有实拍图时看包装；没有实拍图时显示剂型示意图。请以厂家、规格和批准文号为准，选和手里最像的一个。药品和保健食品会分别标注。</p>' +
+      scopeBannerHtml(filter) +
+      '<p class="lead">' +
+      (filter === "drug"
+        ? "当前只显示药品，已排除保健食品。"
+        : filter === "supplement"
+          ? "当前只显示保健食品，已排除药品；保健食品不是药，不能代替药物治疗疾病。"
+          : "药品和保健食品会分别标注。") +
+      "有实拍图时看包装；没有实拍图时显示剂型示意图。请以厂家、规格和批准文号为准，选和手里最像的一个。</p>" +
       '<ul class="choice-list">' +
       items +
       "</ul>" +
@@ -3876,38 +4197,27 @@
   }
 
   function multiResultsHtml(payload) {
+    var filter = productFilterValue();
+    var filtered = filter !== "all";
+    var scope = productScopeName(filter);
     var groups = payload.groups || [];
     var sections = groups
       .map(function (group, index) {
         var matches = group.matches || [];
         var top = matches[0] || null;
-        var brand = top ? brandLabel(top) : "";
         var count = typeof group.total === "number" ? group.total : matches.length;
         var countLabel = count ? count + " 个结果" : "未找到";
         var card = top
-          ? '<ul class="choice-list"><li><button class="choice-btn" type="button" data-action="select" data-id="' +
-            escapeHtml(recordId(top)) +
-            '">' +
-            packageThumbHtml(top) +
-            '<span class="choice-main">' +
-            '<span class="choice-top">' +
-            typeBadgeHtml(top) +
-            (brand
-              ? '<span class="choice-brand">' + escapeHtml(brand) + "</span>"
-              : "") +
-            "</span>" +
-            "<strong>" +
-            escapeHtml(recordName(top)) +
-            "</strong><span>" +
-            escapeHtml(top.manufacturer || "厂家未注明") +
-            " · " +
-            escapeHtml(top.strength || "规格未注明") +
-            " · " +
-            escapeHtml(top.dosage_form || "剂型未注明") +
-            "</span></span>" +
-            '<span class="choice-arrow" aria-hidden="true">→</span>' +
-            "</button></li></ul>"
-          : '<p class="multi-empty">没找到这个产品。请核对药名、品牌或批准文号，或分开再查。</p>';
+          ? '<ul class="choice-list">' + recordSummaryCardHtml(top) + "</ul>"
+          : '<p class="multi-empty">没找到这个' +
+            (filtered ? scope : "产品") +
+            "。" +
+            (filtered
+              ? "当前只查" +
+                scope +
+                "，可切回「全部」再查，或核对药名、品牌或批准文号。"
+              : "请核对药名、品牌或批准文号，或分开再查。") +
+            "</p>";
         var more =
           count > 1
             ? '<button class="multi-more" type="button" data-action="multi-select" data-index="' +
@@ -3933,8 +4243,13 @@
       '<section class="sheet multi-sheet">' +
       "<h2>一次查 " +
       groups.length +
-      " 种产品</h2>" +
-      '<p class="lead">下面只分别展示每种产品的公开说明书，不判断能不能同服，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>' +
+      " 种" +
+      (filtered ? scope : "产品") +
+      "</h2>" +
+      scopeBannerHtml(filter) +
+      '<p class="lead">下面只分别展示每种' +
+      (filtered ? scope : "产品") +
+      "的公开说明书，不判断能不能同服，也不代表可以同时服用。每种先显示一个代表产品，可再点开选具体厂家和规格。</p>" +
       '<div class="safety-note"><strong>多药同服：可能存在相互作用风险，请咨询药师</strong>正在同时吃多种药、保健食品，或肝肾功能不好、容易出血，请带全部药盒和用药清单让药师核对；不要自行同时服用、加量或停用。</div>' +
       sections +
       '<div class="actions"><button class="primary" type="button" data-action="handoff">找药师核对</button>' +
@@ -4004,20 +4319,61 @@
   }
 
   function notFoundHtml(payload) {
+    payload = payload || {};
+    var filter = payload.filter || productFilterValue();
+    var filtered = filter !== "all";
+    var scopeName = productScopeName(filter);
+    var otherFilter = payload.otherFilter || "";
+    var otherExamples = payload.otherExamples || [];
+    var otherScope =
+      otherFilter === "supplement"
+        ? "保健食品"
+        : otherFilter === "drug"
+          ? "药品"
+          : "";
+    var switchHint = "";
+    if (filtered && otherScope) {
+      switchHint =
+        '<div class="scope-switch"><strong>' +
+        (otherExamples.length
+          ? "在" + otherScope + "库里找到了相关条目："
+          : "这个名称可能属于" + otherScope + "。") +
+        "</strong>" +
+        (otherExamples.length
+          ? '<span class="scope-examples">' +
+            otherExamples.map(escapeHtml).join("、") +
+            "</span>"
+          : "") +
+        '<button class="primary" type="button" data-action="search-other-filter" data-filter="' +
+        otherFilter +
+        '">改查' +
+        otherScope +
+        "</button></div>";
+    }
     return (
       '<section class="empty-state">' +
       '<div class="empty-icon">' +
       icon("search") +
       "</div>" +
-      "<h2>暂时没有可靠说明</h2>" +
-      "<p>这个药或保健食品我暂时没有可靠说明，不能拿您的安全去猜。请拍清楚包装正面，并核对品牌、厂家和规格，或咨询药师；不用拍说明书内页。</p>" +
-      (payload && payload.query
+      "<h2>" +
+      (filtered ? scopeName + "库里没找到" : "暂时没有可靠说明") +
+      "</h2>" +
+      (filtered
+        ? '<p>当前只查' +
+          scopeName +
+          "，没有找到这个名称，不能拿您的安全去猜。请核对名称，或切换查询范围；也可以拍清楚包装正面，核对品牌、厂家和规格。</p>"
+        : "<p>这个药或保健食品我暂时没有可靠说明，不能拿您的安全去猜。请拍清楚包装正面，并核对品牌、厂家和规格，或咨询药师；不用拍说明书内页。</p>") +
+      scopeBannerHtml(filter) +
+      (payload.query
         ? '<span class="query-chip">您查的是：' +
           escapeHtml(payload.query) +
           "</span>"
         : "") +
+      switchHint +
       '<div class="actions"><button class="primary" type="button" data-action="handoff">找药师核对</button>' +
-      '<button class="secondary" type="button" data-action="back">返回输入药名</button></div>' +
+      '<button class="secondary" type="button" data-action="back">' +
+      (filtered ? "返回改查" : "返回输入药名") +
+      "</button></div>" +
       "</section>"
     );
   }
@@ -4851,46 +5207,73 @@
     );
   }
 
+  function categoryRecordsFor(categoryId) {
+    var records = approvedRecords().filter(function (record) {
+      return (record.categories || []).indexOf(categoryId) !== -1;
+    });
+    var withPhoto = [];
+    var withoutPhoto = [];
+    records.forEach(function (record) {
+      if (savedBoxPhoto(record) || realImageFor(record)) {
+        withPhoto.push(record);
+      } else {
+        withoutPhoto.push(record);
+      }
+    });
+    withPhoto.sort(function (a, b) {
+      return (a.manufacturer ? 0 : 1) - (b.manufacturer ? 0 : 1);
+    });
+    return withPhoto.concat(withoutPhoto);
+  }
+
   function categoryHtml(payload) {
     var category = payload.category || {};
     var matches = payload.matches || [];
     var total = typeof payload.total === "number" ? payload.total : matches.length;
-    var items = matches
-      .map(function (record) {
-        return (
-          '<li><button class="choice-btn" type="button" data-action="select" data-id="' +
-          escapeHtml(recordId(record)) +
-          '">' +
-          packageThumbHtml(record) +
-          '<span class="choice-main"><span class="choice-top">' +
-          typeBadgeHtml(record) +
-          "</span><strong>" +
-          escapeHtml(recordName(record)) +
-          "</strong><span>" +
-          escapeHtml(record.manufacturer || "厂家未注明") +
-          " · " +
-          escapeHtml(record.strength || "规格未注明") +
-          " · " +
-          escapeHtml(record.dosage_form || "剂型未注明") +
-          "</span></span>" +
-          '<span class="choice-arrow" aria-hidden="true">→</span></button></li>'
-        );
-      })
-      .join("");
+    var hasMore = total > matches.length;
+    var remaining = Math.max(total - matches.length, 0);
+    var percent = total ? Math.min(100, Math.round((matches.length / total) * 100)) : 0;
+    var items = matches.map(recordSummaryCardHtml).join("");
     return (
       '<div class="result-nav"><button class="back-btn" type="button" data-action="back">' +
       icon("arrowLeft") +
       "返回</button><span>按用途找药</span></div>" +
-      '<section class="sheet category-sheet"><h2>' +
+      '<section class="sheet category-sheet">' +
+      '<div class="category-head"><h2>' +
       escapeHtml(category.name || "分类药库") +
-      "</h2><p class=\"lead\">按说明书用途粗分，共 " +
+      '</h2><span class="category-count">共 ' +
       total +
-      " 条" +
-      (total > matches.length ? "，显示前 " + matches.length + " 条" : "") +
-      "。这不是诊断，同一种药可能同时出现在其他分类里。</p>" +
-      '<ul class="choice-list">' +
+      " 条</span></div>" +
+      '<p class="lead">按说明书用途粗分，共 ' +
+      total +
+      " 条。优先把有实拍药盒图的条目排在前面，每张卡片先列成分、用途、用法和禁忌摘要；" +
+      (hasMore ? "点「加载更多」继续往下看。" : "") +
+      "这不是诊断，同一种药可能同时出现在其他分类里。</p>" +
+      '<div class="catalog-progress" aria-live="polite"><div class="catalog-progress-text"><span>已显示 <strong>' +
+      matches.length +
+      "</strong> / " +
+      total +
+      " 条</span><span>" +
+      (hasMore ? "还有 " + remaining + " 条" : "已全部显示") +
+      "</span></div>" +
+      '<div class="catalog-progress-bar"><i style="width:' +
+      percent +
+      '%"></i></div></div>' +
+      '<ul class="choice-list category-list">' +
       items +
       "</ul>" +
+      (hasMore
+        ? '<div class="load-more-wrap"><button class="load-more-btn" type="button" data-action="category-more">↓ 加载更多<span class="load-more-count">还有 ' +
+          remaining +
+          " 条</span></button><p class=\"load-more-hint\">点一次多列 " +
+          CATEGORY_PAGE_SIZE +
+          " 条，像翻目录一样继续往下看</p></div>"
+        : '<p class="list-end-note">已经到底了，共 ' +
+          total +
+          " 条。</p>") +
+      (state.listDetailFailed
+        ? '<button class="link-back list-retry-detail" type="button" data-action="list-retry-detail">有些说明书摘要没加载出来，点这里重试</button>'
+        : "") +
       '<p class="form-note">如果症状持续、加重，或您是孕妇、儿童、老人、正在吃其他药，先问医生或药师。</p>' +
       '<button class="link-back" type="button" data-action="back">返回</button></section>'
     );
@@ -5327,6 +5710,9 @@
   function setView(view, payload) {
     state.view = view;
     state.payload = payload || null;
+    if (view === "category" || view === "selection" || view === "multi") {
+      state.listDetailFailed = false;
+    }
     if (view !== "result") state.autoSpokenId = "";
     try {
       history.pushState({ view: view, payload: state.payload }, "");
@@ -5451,13 +5837,17 @@
         if (group.matches[0]) multiMatches.push(group.matches[0]);
       });
       if (!multiMatches.length) {
-        setView("not_found", { query: query });
+        setView("not_found", notFoundPayload(query, queries));
         return;
       }
-      setView("multi", {
+      var multiPayload = {
         groups: groups,
         matches: multiMatches,
         question: question
+      };
+      setView("multi", multiPayload);
+      hydrateListDetails(multiMatches, function () {
+        return state.view === "multi" && state.payload === multiPayload;
       });
       return;
     }
@@ -5465,14 +5855,18 @@
     var found = findMatches(query);
     var matches = found.records;
     if (matches.length === 0) {
-      setView("not_found", { query: query });
+      setView("not_found", notFoundPayload(query, queries));
       return;
     }
     if (matches.length > 1) {
-      setView("selection", {
+      var selectionPayload = {
         matches: matches,
         total: found.total,
         question: question
+      };
+      setView("selection", selectionPayload);
+      hydrateListDetails(matches, function () {
+        return state.view === "selection" && state.payload === selectionPayload;
       });
       return;
     }
@@ -6225,6 +6619,11 @@
         popularShortcut.getAttribute("data-popular-id")
       );
       if (popularRecord) {
+        var popularType = recordType(popularRecord);
+        var currentFilter = productFilterValue();
+        if (currentFilter !== "all" && currentFilter !== popularType) {
+          state.productFilter = popularType;
+        }
         state.mode = "drug";
         state.query = popularShortcut.getAttribute("data-drug-fill") || "";
         openRecord(popularRecord, "");
@@ -6234,8 +6633,15 @@
 
     var drugFill = event.target.closest("[data-drug-fill]");
     if (drugFill) {
+      var fillName = drugFill.getAttribute("data-drug-fill") || "";
       state.mode = "drug";
-      state.query = drugFill.getAttribute("data-drug-fill") || "";
+      state.query = fillName;
+      if (
+        productFilterValue() !== "all" &&
+        matchesForFilter(fillName, productFilterValue()).total === 0
+      ) {
+        state.productFilter = "all";
+      }
       render();
       window.setTimeout(function () {
         var form = document.getElementById("search-form");
@@ -6246,8 +6652,8 @@
 
     var productFilter = event.target.closest("[data-product-filter]");
     if (productFilter) {
-      state.productFilter =
-        productFilter.getAttribute("data-product-filter") || "all";
+      state.productFilter = productFilter.getAttribute("data-product-filter") || "all";
+      state.mode = "drug";
       render();
       return;
     }
@@ -6386,15 +6792,44 @@
         }
       )[0];
       if (category) {
-        var categoryMatches = approvedRecords().filter(function (record) {
-          return (record.categories || []).indexOf(categoryId) !== -1;
-        });
-        setView("category", {
+        var categoryMatches = categoryRecordsFor(categoryId);
+        var categoryPayload = {
           category: category,
           total: categoryMatches.length,
-          matches: categoryMatches.slice(0, 50)
+          limit: CATEGORY_PAGE_SIZE,
+          matches: categoryMatches.slice(0, CATEGORY_PAGE_SIZE)
+        };
+        setView("category", categoryPayload);
+        hydrateListDetails(categoryPayload.matches, function () {
+          return state.view === "category" && state.payload === categoryPayload;
         });
+        return;
       }
+    } else if (action === "category-more") {
+      var morePayload = state.payload;
+      if (!morePayload || state.view !== "category") return;
+      var moreList = categoryRecordsFor(morePayload.category && morePayload.category.id);
+      var currentCount = (morePayload.matches || []).length;
+      var nextCount = Math.min(moreList.length, currentCount + CATEGORY_PAGE_SIZE);
+      morePayload.total = moreList.length;
+      morePayload.matches = moreList.slice(0, nextCount);
+      morePayload.limit = nextCount;
+      state.listDetailFailed = false;
+      render();
+      hydrateListDetails(morePayload.matches, function () {
+        return state.view === "category" && state.payload === morePayload;
+      });
+      return;
+    } else if (action === "list-retry-detail") {
+      var retryPayload = state.payload;
+      if (!retryPayload) return;
+      var retryRecords = retryPayload.matches || [];
+      state.listDetailFailed = false;
+      render();
+      hydrateListDetails(retryRecords, function () {
+        return state.payload === retryPayload;
+      });
+      return;
     } else if (action === "plan") {
       var planRecord = state.payload && state.payload.record;
       if (planRecord) {
@@ -6590,6 +7025,18 @@
       state.detailLoading = false;
       state.detailLoadingName = "";
       render();
+    } else if (action === "search-other-filter") {
+      state.productFilter = target.getAttribute("data-filter") || "all";
+      state.mode = "drug";
+      if (state.payload && state.payload.query) {
+        state.query = state.payload.query;
+      }
+      setView("home", null);
+      window.setTimeout(function () {
+        var switchForm = document.getElementById("search-form");
+        if (switchForm && switchForm.requestSubmit) switchForm.requestSubmit();
+      }, 80);
+      return;
     } else if (action === "handoff") {
       setView("handoff", {
         record: state.payload && state.payload.record
@@ -7003,6 +7450,16 @@
       state.payload = null;
     }
     render();
+    var restoredPayload = state.payload;
+    if (
+      restoredPayload &&
+      (state.view === "category" || state.view === "selection" || state.view === "multi") &&
+      Array.isArray(restoredPayload.matches)
+    ) {
+      hydrateListDetails(restoredPayload.matches, function () {
+        return state.payload === restoredPayload;
+      });
+    }
   });
 
   window.addEventListener("online", function () {
